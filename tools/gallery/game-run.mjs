@@ -70,6 +70,10 @@ try {
       shot.add('five');
       await wait(1500);
       await page.shot('06-five-cats');
+      // 按 X 翻滾，翻到一半（轉到正面）時截一張
+      await page.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'x' }))`);
+      await wait(190);
+      await page.shot('06b-five-cats-roll');
       report.fiveCatFrameMs = await page.evaluate(`new Promise((res) => {
         const ds = []; let last = performance.now(); const end = last + 2000;
         const f = (now) => { ds.push(now - last); last = now; if (now < end) requestAnimationFrame(f); else {

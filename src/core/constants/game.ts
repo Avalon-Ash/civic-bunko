@@ -409,26 +409,38 @@ export const GAME_CAT_ART = {
   hurtRimWidth: 6,
   sweat: '#8ad4ff',
   /** 領隊前方兩側的實心翼標，避開隊員臉與套裝紋樣 */
-  leaderMark: {
-    x: 25,
-    y: -23,
-    wing: [[-5, -2], [1, -4], [6, 1], [1, 1], [-4, 4]] as const,
-    light: '#e9d5b5',
-    dark: '#cbb79d',
-  },
+  /**
+   * 領隊的記號：脖子上的紅色小領巾（背面看得到結和兩條飄帶，正面是下巴下的結）。
+   * 2026-11-30 使用者說翼標像蝙蝠、嚇人，改成領巾。
+   */
+  scarf: { color: '#e8576b', shade: '#c4405a', y: 5, halfWidth: 13, band: 3.6, tailLen: 7 },
+  /** 正面（翻滾轉到正面時）：臉在頭的下半，臉的大小比背影上的舊版大一點才看得清 */
   face: {
-    opening: { y: -5.5, rx: 13.8, ry: 10.4 },
-    glance: { periodMs: 4880, windowMs: 900, staggerMs: 947, offsetX: 8, minWidth: 0.46, maxWidth: 0.74, threshold: 0.35 },
-    eye: { x: 5.2, y: -2.6, r: 1.65, shineR: 0.63, shineOffset: 0.47 },
-    cheek: { x: 8.8, y: 1.1, rx: 2.7, ry: 1.65 },
-    mouth: { halfWidth: 3.6, y: 1.3, depth: 3.1, lineWidth: 1.45 },
+    opening: { y: -6, rx: 14.5, ry: 10.8 },
+    eye: { x: 6.4, y: -2.2, r: 2.2, shineR: 0.8, shineOffset: 0.6 },
+    cheek: { x: 10.2, y: 1.8, rx: 3, ry: 1.9 },
+    mouth: { halfWidth: 3.6, y: 1.6, depth: 3.1, lineWidth: 1.45 },
     inkOnDark: '#f7e6d5',
   },
+  /** 正面的身體：下巴下露出兩隻前腳、肚子、尾巴繞到一側 */
+  front: {
+    body: { x: 0, y: 9, rx: 15, ry: 11 },
+    belly: { x: 0, y: 11, rx: 8.5, ry: 7.5, color: '#fff7e6' },
+    paw: { x: 6, y: 18, rx: 4.6, ry: 3.6 },
+    tail: { from: [10, 14], ctrl: [22, 14], to: [20, 2] },
+  },
+  /**
+   * 翻滾＝原地小跳一下、轉一圈：背影 → 側身（壓窄）→ 正面 → 側身 → 背影。
+   * 寬度＝|cos(轉的角度)|，不低於 minWidth；cos<0 那半圈換畫正面（另外畫的，不是把臉貼在背影上）。
+   */
   roll: {
-    minWidth: 0.52,
-    tiltRad: 0.35,
-    liftPx: 6,
-    swayPx: 5,
+    /** 側身最窄只壓到一半寬，不會變成一根細條 */
+    minWidth: 0.5,
+    /** 轉身的節奏：越大越快帶過側身、在背面與正面停留越久（0＝等速） */
+    ease: 0.35,
+    tiltRad: 0.1,
+    liftPx: 8,
+    swayPx: 2,
     flashMs: 110,
     flashWidth: 2.2,
     flashColor: '#f5ebd5',

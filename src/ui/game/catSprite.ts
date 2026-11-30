@@ -1,6 +1,7 @@
 // 戰場上的俯視小貓：從斜後上方看一隻往畫面上方跑的貓（docs/plans/game-art.md §3）。
 // 先讀到圓後腦和耳，再讀到連成一塊的小屁股、兩隻後腳和短彎尾；七套娃娃裝各有第一眼與第二眼的辨認點。
 // 尺寸、線寬、步態在 GAME_CAT_ART，套裝顏色在 GAME_SUIT_BACK，這裡只有畫法。
+// 正面（翻滾轉到正面那半圈）另外畫一套：臉、粉耳內、前腳、肚子、尾巴繞到旁邊——不把臉貼在背影的後腦上。
 import {
   GAME_CAT_ART as A,
   GAME_FUR_PALETTES,
@@ -93,20 +94,58 @@ const HEAD = ellipsePath(A.head.x, A.head.y, A.head.rx, A.head.ry);
 const BODY = ellipsePath(A.body.x, A.body.y, A.body.rx, A.body.ry);
 const FACE_OPENING = ellipsePath(0, 0, A.face.opening.rx, A.face.opening.ry);
 
-function drawLeaderMark(ctx: CanvasRenderingContext2D, dark: boolean): void {
-  const mark = A.leaderMark;
-  const [first, ...rest] = mark.wing;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(side * (mark.x + first[0]), mark.y + first[1]);
-    for (const [x, y] of rest) ctx.lineTo(side * (mark.x + x), mark.y + y);
-    ctx.closePath();
-    ctx.fillStyle = dark ? mark.dark : mark.light;
-    ctx.fill();
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = A.lineInner;
-    ctx.stroke();
+/** 領隊的紅領巾：背面是頸後一圈＋結＋兩條往一側飄的帶子；正面是下巴下的結 */
+function drawScarf(ctx: CanvasRenderingContext2D, front: boolean, flutter: number): void {
+  if (rimPass) return;
+  const k = A.scarf;
+  const y = k.y;
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = A.lineInner;
+  // 頸圈：沿頭的下緣一條弧
+  const band = new Path2D();
+  band.moveTo(-k.halfWidth, y - 3);
+  band.quadraticCurveTo(0, y + 2.5, k.halfWidth, y - 3);
+  band.lineTo(k.halfWidth, y - 3 + k.band);
+  band.quadraticCurveTo(0, y + 2.5 + k.band, -k.halfWidth, y - 3 + k.band);
+  band.closePath();
+  ctx.fillStyle = k.color;
+  ctx.fill(band);
+  ctx.stroke(band);
+  const kx = front ? 0 : 4;
+  const ky = y + 1.5;
+  if (!front) {
+    // 兩條飄帶往一側飄（跟著步態輕輕擺）
+    for (const [dx, len] of [
+      [1, k.tailLen],
+      [4, k.tailLen * 0.8],
+    ] as const) {
+      const tail = new Path2D();
+      tail.moveTo(kx, ky);
+      tail.lineTo(kx + dx + 4 + flutter, ky + len);
+      tail.lineTo(kx + dx + 7 + flutter, ky + len - 3);
+      tail.closePath();
+      ctx.fillStyle = k.shade;
+      ctx.fill(tail);
+      ctx.stroke(tail);
+    }
+  } else {
+    // 正面：結的兩邊各一片小三角
+    for (const side of [-1, 1]) {
+      const wing = new Path2D();
+      wing.moveTo(kx, ky);
+      wing.lineTo(kx + side * 5, ky + 4);
+      wing.lineTo(kx + side * 1.5, ky + 5.5);
+      wing.closePath();
+      ctx.fillStyle = k.shade;
+      ctx.fill(wing);
+      ctx.stroke(wing);
+    }
   }
+  ctx.fillStyle = k.color;
+  ctx.beginPath();
+  ctx.arc(kx, ky, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 /** 全隊共用時鐘，延遲依隊列計算。回傳這隻貓在翻滾裡經過的時間。 */
@@ -173,14 +212,12 @@ export function drawTopDownCat(
   const rolling = rollElapsed >= 0 && rollElapsed < GAME_ROLL.durationMs;
   const rollsVisibly = rolling && !o.reducedMotion;
   const rollProgress = rollElapsed / GAME_ROLL.durationMs;
-  const rollAngle = rollProgress * Math.PI * 2;
-  const faceProjection = rollsVisibly ? Math.cos(rollAngle) : 1;
-
-  const glance = A.face.glance;
-  const glanceTime = (o.elapsedMs + o.index * glance.staggerMs) % glance.periodMs;
-  const glanceAmount = !rolling && !o.reducedMotion && glanceTime < glance.windowMs
-    ? Math.sin((glanceTime / glance.windowMs) * Math.PI)
-    : 0;
+  // 等速轉會在側身停太久（像一根細條）；加一點節奏，讓側身一閃而過、背面與正面多停一下
+  const evenAngle = rollProgress * Math.PI * 2;
+  const rollAngle = evenAngle - A.roll.ease * Math.sin(evenAngle * 2);
+  // 轉一圈：cos>0 看到背面、cos<0 看到正面；寬度跟著 |cos| 壓窄，側身那一下最窄
+  const turn = rollsVisibly ? Math.cos(rollAngle) : 1;
+  const front = turn < 0;
 
   // 步態：後腳交替、尾尖左右、身體上下，每隻錯開一點
   const t = o.elapsedMs + o.index * A.gait.staggerMs;
@@ -213,14 +250,14 @@ export function drawTopDownCat(
     Math.PI * 2,
   );
   ctx.fill();
-  if (isLeader) drawLeaderMark(ctx, o.dark);
 
   ctx.translate(0, bob);
   if (rollsVisibly) {
     const sway = Math.sin(rollAngle);
+    // 原地小跳：中間最高；影子留在地上
     ctx.translate(sway * A.roll.swayPx, -Math.sin(rollProgress * Math.PI) * A.roll.liftPx);
     ctx.rotate(sway * A.roll.tiltRad);
-    ctx.scale(Math.max(A.roll.minWidth, Math.abs(faceProjection)), 1);
+    ctx.scale(Math.max(A.roll.minWidth, Math.abs(turn)), 1);
   }
 
   const flash = o.reducedMotion && rolling ? Math.max(0, 1 - rollElapsed / A.roll.flashMs) : 0;
@@ -245,7 +282,7 @@ export function drawTopDownCat(
     ctx.restore();
   }
 
-  const figure = (): void => {
+  const backFigure = (): void => {
     drawTail(ctx, suit, pal.patch, main, sc, tailSwing, o.dark);
     drawFeet(ctx, suit, main, sc, foot, footOut, o.dark);
 
@@ -295,15 +332,14 @@ export function drawTopDownCat(
     ctx.stroke();
 
     drawHeadTop(ctx, suit, sc, o.dark);
-    if (rimPass) return;
-    if (faceProjection < -glance.threshold) {
-      drawFace(ctx, pal, sc !== null, Math.max(glance.minWidth, -faceProjection), 0);
-    } else if (glanceAmount >= glance.threshold) {
-      const width = glance.maxWidth * glanceAmount;
-      const side = o.index % 2 === 0 ? 1 : -1;
-      drawFace(ctx, pal, sc !== null, width, side * glance.offsetX);
-    }
+    if (isLeader) drawScarf(ctx, false, tailSwing * 0.5);
   };
+
+  const frontFigure = (): void => {
+    drawFrontFigure(ctx, suit, pal, main, sc, o);
+    if (isLeader) drawScarf(ctx, true, 0);
+  };
+  const figure = front ? frontFigure : backFigure;
 
   if (o.dark) {
     rimPass = true;
@@ -552,6 +588,7 @@ function drawEars(
   main: string,
   sc: (typeof GAME_SUIT_BACK)[GameSuitId] | null,
   o: TopDownCatOptions,
+  front = false,
 ): void {
   const { inner, tip, outer } = A.ear;
   if (suit === "dino" || suit === "penguin" || suit === "frog") return; // 頭套蓋住耳朵
@@ -606,12 +643,20 @@ function drawEars(
   // 貓耳（裸貓、睡衣頭套都是尖耳）
   for (const side of [-1, 1]) {
     paint(ctx, earPath(side, inner, tip, outer), main, o.dark);
-    // 內耳只有靠外側的小三角（背面看得到的那一點）
+    if (rimPass) continue;
     ctx.fillStyle = suit ? (sc ? sc.shade : pal.ear) : pal.ear;
     ctx.beginPath();
-    ctx.moveTo(side * (tip[0] + 0.5), tip[1] + 4);
-    ctx.lineTo(side * (outer[0] - 1.5), outer[1] - 2);
-    ctx.lineTo(side * (tip[0] - 1), outer[1] - 1);
+    if (front) {
+      // 正面：整片粉色內耳
+      ctx.moveTo(side * (inner[0] + 2.5), inner[1] - 1);
+      ctx.lineTo(side * tip[0], tip[1] + 4.5);
+      ctx.lineTo(side * (outer[0] - 3), outer[1] - 2);
+    } else {
+      // 背面：內耳只有靠外側的小三角
+      ctx.moveTo(side * (tip[0] + 0.5), tip[1] + 4);
+      ctx.lineTo(side * (outer[0] - 1.5), outer[1] - 2);
+      ctx.lineTo(side * (tip[0] - 1), outer[1] - 1);
+    }
     ctx.closePath();
     ctx.fill();
   }
@@ -690,4 +735,152 @@ function drawHeadTop(
     // 頭套頂上的小毛球
     paint(ctx, ellipsePath(0, -25, 3.6, 3.6), sc.accent, dark);
   }
+}
+
+const FRONT_BODY = ellipsePath(A.front.body.x, A.front.body.y, A.front.body.rx, A.front.body.ry);
+
+/**
+ * 正面：從斜上方看一隻轉過來面對你的貓。順序：尾巴（繞到一側）→ 身體與肚子 → 前腳 → 耳朵 → 頭 → 臉。
+ * 套裝時臉在頭套開口裡（drawFace 的 suited），頭套的耳朵沿用背面的畫法。
+ */
+function drawFrontFigure(
+  ctx: CanvasRenderingContext2D,
+  suit: GameSuitId | null,
+  pal: (typeof GAME_FUR_PALETTES)[string],
+  main: string,
+  sc: (typeof GAME_SUIT_BACK)[GameSuitId] | null,
+  o: TopDownCatOptions,
+): void {
+  const F = A.front;
+  // 尾巴繞到右邊往上翹（青蛙、兔子沒有長尾）
+  if (suit !== 'frog' && suit !== 'bunny') {
+    const [fx, fy] = F.tail.from;
+    const [cx, cy] = F.tail.ctrl;
+    const [tx, ty] = F.tail.to;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo(cx, cy, tx, ty);
+    ctx.strokeStyle = rimPass ? A.darkRim : LINE;
+    ctx.lineWidth = A.tail.width + A.lineOuter * 2 + (rimPass ? A.darkRimExtra * 2 : 0);
+    ctx.stroke();
+    if (!rimPass) {
+      ctx.strokeStyle = sc ? main : pal.patch;
+      ctx.lineWidth = A.tail.width;
+      ctx.stroke();
+    }
+  }
+  if (suit === 'penguin' && sc) {
+    for (const side of [-1, 1]) {
+      paint(ctx, ellipsePath(side * (F.body.rx + 1), F.body.y - 1, 4.5, 7.5, side * 0.5), sc.main, false);
+    }
+  }
+  paint(ctx, FRONT_BODY, main, o.dark);
+  if (!rimPass) {
+    // 肚子：穿套裝是奶油色肚兜，沒穿就是毛色本身（側邊一塊花斑）
+    ctx.save();
+    ctx.clip(FRONT_BODY);
+    if (sc) {
+      ctx.fillStyle = F.belly.color;
+      ctx.beginPath();
+      ctx.ellipse(F.belly.x, F.belly.y, F.belly.rx, F.belly.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (suit === 'pajama') {
+        ctx.fillStyle = sc.accent;
+        ctx.beginPath();
+        ctx.arc(0, F.belly.y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = F.belly.color;
+        ctx.beginPath();
+        ctx.arc(1.8, F.belly.y - 1, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (suit === 'cow') {
+        ctx.fillStyle = sc.accent;
+        ctx.beginPath();
+        ctx.ellipse(-11, 8, 5, 4, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (suit === 'tiger') {
+        ctx.strokeStyle = sc.accent;
+        ctx.lineWidth = 2;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(side * 15, 6);
+          ctx.lineTo(side * 10, 8);
+          ctx.stroke();
+        }
+      }
+    } else {
+      ctx.fillStyle = pal.patch;
+      ctx.beginPath();
+      ctx.ellipse(11, 7, 7, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = A.lineOuter;
+    ctx.stroke(FRONT_BODY);
+  }
+  // 前腳（企鵝是黃色腳丫）
+  for (const side of [-1, 1]) {
+    const color = suit === 'penguin' && sc ? sc.extra : sc ? main : pal.fur;
+    paint(ctx, ellipsePath(side * F.paw.x, F.paw.y, F.paw.rx, F.paw.ry), color, o.dark);
+  }
+  if (suit === 'dino' && sc) {
+    // 頭頂背鰭從頭後面探出來
+    const fin = new Path2D();
+    fin.moveTo(-5, -18);
+    fin.quadraticCurveTo(-4, -29, 0, -32);
+    fin.quadraticCurveTo(4, -29, 5, -18);
+    fin.closePath();
+    paint(ctx, fin, sc.accent, o.dark);
+  }
+  drawEars(ctx, suit, pal, main, sc, o, true);
+  paint(ctx, HEAD, main, o.dark);
+  if (!rimPass) {
+    // 頭套額頭上的紋（老虎）、斑（乳牛）；沒穿套裝就是一側的花斑
+    ctx.save();
+    ctx.clip(HEAD);
+    if (suit === 'tiger' && sc) {
+      ctx.strokeStyle = sc.accent;
+      ctx.lineWidth = 2.2;
+      for (const x of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.moveTo(x, -24);
+        ctx.lineTo(x * 0.8, -19);
+        ctx.stroke();
+      }
+    } else if (suit === 'cow' && sc) {
+      ctx.fillStyle = sc.accent;
+      ctx.beginPath();
+      ctx.ellipse(-11, -18, 6, 4.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (!sc) {
+      ctx.fillStyle = pal.patch;
+      ctx.beginPath();
+      ctx.ellipse(13, -14, 9, 8, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = A.lineOuter;
+    ctx.stroke(HEAD);
+  }
+  if (suit === 'frog' && sc) {
+    // 頭頂兩顆眼包，正面看得到黑眼珠
+    for (const side of [-1, 1]) {
+      paint(ctx, ellipsePath(side * 10, -22, 7.5, 6.5), sc.main, o.dark);
+      if (!rimPass) {
+        ctx.fillStyle = sc.accent;
+        ctx.beginPath();
+        ctx.ellipse(side * 10, -22, 4.4, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sc.extra;
+        ctx.beginPath();
+        ctx.arc(side * 10, -21.5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (suit === 'pajama' && sc) {
+    paint(ctx, ellipsePath(0, -25, 3.6, 3.6), sc.accent, o.dark);
+  }
+  if (!rimPass) drawFace(ctx, pal, sc !== null, 1, 0);
 }
