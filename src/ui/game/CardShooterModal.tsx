@@ -1,6 +1,6 @@
+// 射擊玩法（俯視／背後視角，GAME_PLAYS 的 shooter、shooterBehind）。由 CardGameModal 分派進來（ADR 0030）。
 // 貓咪史萊姆奪回戰整合殼：管理遊戲階段生命週期、按需 RAF 迴圈、鍵盤／多指觸控、焦點鎖定與顯式資源回收。
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { dispatch } from '../../core/commands';
 import {
   GAME_BIOMES,
@@ -11,8 +11,7 @@ import {
   GAME_SUIT_MAP,
   GAME_VIEW,
 } from '../../core/constants/game';
-import type { GamePhase, GameSuitId, Outfit } from '../../core/types';
-import type { World } from '../../core/world';
+import type { GamePhase, GameSuitId, GameViewId, Outfit } from '../../core/types';
 import { formatLawRef } from '../../data/laws';
 import { buildGameStage } from '../../game/cardStage';
 import {
@@ -28,7 +27,6 @@ import {
   type GameInput,
   type GameState,
 } from '../../game/engine';
-import type { CardView } from '../../selectors/cards';
 import { houseCats } from '../../selectors/house';
 import { soundOn } from '../../selectors/sound';
 import { unlockSound } from '../sound';
@@ -43,28 +41,16 @@ import {
   PauseOverlay,
   VictoryOverlay,
   GAME_EXIT_LABEL,
-  type GameNextAction,
 } from './GameOverlays';
+import type { CardGameProps } from './playTypes';
 import { renderGameCanvas } from './renderer';
 import { renderGameCanvasBehind } from './rendererBehind';
 import { SquadLayer, createSquadFacing, updateSquadLayer } from './SquadLayer';
 import { createGameAssetCache, releaseSurface, type GameAssetCache } from './spriteCache';
 
-export interface CardShooterModalProps {
-  world: World;
-  card: CardView;
-  open: boolean;
-  onClose: () => void;
-  /** 使用者明確看完完整圖卡後回報（外層可呼叫 markCardSeen） */
-  onVictory: (cardId: string) => void;
-  /** 從勝利畫面直接接續該卡的「配對」或「實戰」步驟 */
-  onGoStep?: (step: 'match' | 'quiz') => void;
-  hasMatchStep?: boolean;
-  hasQuizStep?: boolean;
-  /** 過關後接著玩的按鈕（有給才顯示；闖關＝下一張、自選＝再選一張） */
-  nextAction?: GameNextAction | null;
-  /** 離開按鈕的字；從關卡大廳開的遊戲離開是回大廳 */
-  exitLabel?: string;
+export interface CardShooterProps extends CardGameProps {
+  /** 視角由玩法決定（shooter＝俯視、shooterBehind＝背後，ADR 0028） */
+  view: GameViewId;
 }
 
 interface HudSnapshot {
@@ -126,13 +112,7 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest('button, a, input, select, textarea, [role="button"]'));
 }
 
-export function CardShooterModal(props: CardShooterModalProps) {
-  if (!props.open || typeof document === 'undefined') return null;
-  // 掛到 document.body 避免被 .cb-main 捲動容器困住而遭底部功能列（.cb-tabs）遮擋
-  return createPortal(<CardShooterSession key={props.card.id} {...props} />, document.body);
-}
-
-function CardShooterSession({
+export function CardShooterSession({
   world,
   card,
   onClose,
@@ -142,7 +122,8 @@ function CardShooterSession({
   hasQuizStep = false,
   nextAction = null,
   exitLabel = GAME_EXIT_LABEL.toCards,
-}: CardShooterModalProps) {
+  view,
+}: CardShooterProps) {
   useWorld(world);
 
   const cardRef = useRef(card);
@@ -163,8 +144,7 @@ function CardShooterSession({
   }, [world]);
   const baseFursRef = useRef(baseFurs);
   baseFursRef.current = baseFurs;
-  // 視角跟著關卡走（stage.view，ADR 0028）：只影響畫法與能不能上下移動
-  const view = stage.view;
+  // 視角只影響畫法與能不能上下移動
   const viewRef = useRef(view);
   viewRef.current = view;
   const squadElsRef = useRef<(HTMLDivElement | null)[]>([]);

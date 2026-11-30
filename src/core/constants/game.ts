@@ -1,5 +1,5 @@
 // SSOT：圖卡小遊戲「貓咪史萊姆奪回戰」的數值、場景色票、毛色表與套裝武器規格（ADR 0026）。
-import type { GameBiomeId, GameSuitId, ItemId, Outfit } from '../types';
+import type { GameBiomeId, GamePlayId, GameSuitId, ItemId, Outfit } from '../types';
 
 /** 邏輯戰場座標系（與實際螢幕寬高比無關，畫面依此等比縮放） */
 export const GAME_VIEW = {
@@ -7,12 +7,19 @@ export const GAME_VIEW = {
   height: 560,
 } as const;
 
-/** 關卡穿插背後視角（ADR 0028）：每張卡依 ID 雜湊穩定決定，約 behindShare 的關卡是背後視角 */
-export const GAME_VIEW_MIX = {
-  behindShare: 1 / 3,
-  /** 跟挑地貌的種子錯開，兩者才不會綁在一起 */
-  seedPrefix: 'view:',
-} as const;
+/**
+ * 玩法表（ADR 0030）：抽玩法的唯一入口 pickPlay（src/game/plays.ts）只讀這張表。
+ * weight＝抽中比重（相對值）；這張卡玩不了的玩法（例如沒題目）不參加抽籤。
+ * 加新玩法：GamePlayId 加一個值 → 這裡加一列 → tsc 會指出 plays.ts 的 PLAY_AVAILABLE 與 UI 的 PLAY_COMPONENTS 要補。
+ */
+export interface GamePlaySpec {
+  name: string;
+  weight: number;
+}
+export const GAME_PLAYS: Readonly<Record<GamePlayId, GamePlaySpec>> = {
+  shooter: { name: '史萊姆射擊', weight: 2 },
+  shooterBehind: { name: '背後視角射擊', weight: 1 },
+};
 
 /** 繪本貼紙風統一暖深棕描邊色 */
 export const GAME_LINE_COLOR = '#4a3222';

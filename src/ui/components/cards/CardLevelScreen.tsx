@@ -24,7 +24,7 @@ import { CardLawChips } from './CardLawChips';
 import { EssayCardBody } from './EssayCardBody';
 import { ComicMatch } from './comic/ComicMatch';
 import { ComicSection } from './comic/ComicSection';
-import { CardShooterModal } from '../../game/CardShooterModal';
+import { CardGameModal } from '../../game/CardGameModal';
 
 const STEP_LABEL: Readonly<Record<LevelStep, string>> = {
   look: '看圖',
@@ -234,7 +234,7 @@ export function CardLevelScreen({ world, card }: CardLevelScreenProps) {
           ) : null}
         </>
       )}
-      <CardShooterModal
+      <CardGameModal
         world={world}
         card={card}
         open={shooterOpen}

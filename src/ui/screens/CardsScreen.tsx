@@ -25,7 +25,7 @@ import { cardDueCount, cardStars } from '../../selectors/cardLevel';
 import { guideAnchor, useGo } from '../useGuide';
 import { useLevel } from '../useLevel';
 import { useWorld } from '../useWorld';
-import { CardShooterModal } from '../game/CardShooterModal';
+import { CardGameModal } from '../game/CardGameModal';
 import { GameLobby } from '../game/GameLobby';
 import { GAME_EXIT_LABEL, type GameNextAction } from '../game/GameOverlays';
 
@@ -347,7 +347,7 @@ function CardsContent({ world }: { world: World }) {
         onClose={() => setLobbyOpen(false)}
       />
       {gameCard ? (
-        <CardShooterModal
+        <CardGameModal
           world={world}
           card={gameCard}
           open

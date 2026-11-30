@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CardFile } from '../core/types';
-import { GAME_BIOMES, GAME_VIEW_MIX } from '../core/constants/game';
-import { buildGameStage, extractKeywords, parseFaceStudyParts, pickBiome, pickView } from './cardStage';
+import { GAME_BIOMES } from '../core/constants/game';
+import { buildGameStage, extractKeywords, parseFaceStudyParts, pickBiome } from './cardStage';
 
 test('extractKeywords parses concise study fragments and deduplicates', () => {
   const kw = extractKeywords([
@@ -74,23 +74,6 @@ test('buildGameStage supports real pack cards cleanly', () => {
       assert.ok(w.keywords.length > 0);
     }
   }
-});
-
-test('pickView is stable per card and mixes both views across real cards near behindShare', () => {
-  const dir = join(process.cwd(), 'data/packs/local4-civil/cards');
-  const ids = readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .flatMap((f) => (JSON.parse(readFileSync(join(dir, f), 'utf8')) as CardFile).cards.map((c) => c.id));
-  assert.ok(ids.length > 20);
-  let behind = 0;
-  for (const id of ids) {
-    const v = pickView(id);
-    assert.equal(v, pickView(id));
-    assert.equal(buildGameStage({ id, title: 't', hook: 'h', subjectKey: null, faces: [] }).view, v);
-    if (v === 'behind') behind += 1;
-  }
-  const share = behind / ids.length;
-  assert.ok(Math.abs(share - GAME_VIEW_MIX.behindShare) < 0.15, `behind share ${share}`);
 });
 
 test('parseFaceStudyParts extracts rotating pastel pills and preserves all lines', () => {
