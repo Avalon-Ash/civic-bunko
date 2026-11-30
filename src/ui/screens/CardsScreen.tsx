@@ -25,7 +25,7 @@ import { cardDueCount, cardStars } from '../../selectors/cardLevel';
 import { guideAnchor, useGo } from '../useGuide';
 import { useLevel } from '../useLevel';
 import { useWorld } from '../useWorld';
-import { CardShooterModal } from '../game/CardShooterModal';
+import { CardShooterModal, type GameView } from '../game/CardShooterModal';
 import { GameLobby } from '../game/GameLobby';
 import { GAME_EXIT_LABEL, type GameNextAction } from '../game/GameOverlays';
 
@@ -151,7 +151,8 @@ function CardsContent({ world }: { world: World }) {
   const [selectedKind, setSelectedKind] = useState<CardKind>('concept');
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   // 小遊戲怎麼開的只放記憶體：闖關＝照順序一張接一張、自選＝從清單挑一張
-  const [game, setGame] = useState<{ cardId: string; mode: GameMode } | null>(null);
+  const [game, setGame] = useState<{ cardId: string; mode: GameMode; view: GameView } | null>(null);
+  const [gameView, setGameView] = useState<GameView>('top');
   const [lobbyOpen, setLobbyOpen] = useState(false);
   const [filter, setFilter] = useState<CardFilter>({ mode: 'all' });
   const levelApi = useLevel();
@@ -217,7 +218,7 @@ function CardsContent({ world }: { world: World }) {
   };
   const startGame = (cardId: string, mode: GameMode) => {
     setLobbyOpen(false);
-    setGame({ cardId, mode });
+    setGame({ cardId, mode, view: gameView });
   };
   const gameNextAction: GameNextAction | null = !game
     ? null
@@ -226,7 +227,7 @@ function CardsContent({ world }: { world: World }) {
       : nextGameCard && nextGameCard.id !== game.cardId
         ? {
             label: `再打下一張：${nextGameCard.title} ▶`,
-            onClick: () => setGame({ cardId: nextGameCard.id, mode: 'run' }),
+            onClick: () => setGame({ cardId: nextGameCard.id, mode: 'run', view: game.view }),
           }
         : null;
   const showFilterBar = subjects.length > 1 || comicCount > 0;
@@ -345,6 +346,8 @@ function CardsContent({ world }: { world: World }) {
         onRun={(id) => startGame(id, 'run')}
         onPick={(id) => startGame(id, 'pick')}
         onClose={() => setLobbyOpen(false)}
+        view={gameView}
+        onViewChange={setGameView}
       />
       {gameCard ? (
         <CardShooterModal
@@ -353,6 +356,7 @@ function CardsContent({ world }: { world: World }) {
           open
           onClose={backToLobby}
           exitLabel={GAME_EXIT_LABEL.toLobby}
+          view={game?.view ?? gameView}
           onVictory={(id) => dispatch(world, { type: 'markCardSeen', id })}
           nextAction={gameNextAction}
         />

@@ -97,3 +97,4 @@
 - [0025 卡片架構圖加樹狀圖與表格，形狀檢查只在 systems/cardVisual.ts](0025-card-visual-tree-table.md)：卡片的 `visual` 改用 `CardVisual`（流程、對照＋樹狀圖、表格），題目加工層不變；四種形狀的檢查只在 `cardVisualProblems`，驗證腳本經 tsx 呼叫。
 - [0026 圖卡射擊小遊戲採隔離模擬引擎與混合渲染，不改存檔格式](0026-card-shooter-isolated-engine.md)：圖卡小遊戲模擬隔離於 `src/game/`（含實體上限與回收）、Canvas 2D 統一繪製地貌與動態精靈並搭配有界 `spriteCache.ts` 快取，經完整圖卡閱讀閘門確認後僅透過既有 `markCardSeen` 記下看過圖卡。
 - [0027 小遊戲的小貓改用 App 的 CatBody，疊在畫布上，不另外畫](0027-game-squad-uses-app-cat.md)：（部分取代 0026）小貓用 `CatBody` 的 `fly` 姿勢＋衣櫥娃娃裝，DOM 疊在畫布上由 `updateSquadLayer` 每格改 transform；翻滾是原地轉一圈、不壓扁；畫布只畫影子。
+- [0028 小遊戲加「背後視角（試玩）」：只換畫法，引擎不變](0028-game-behind-view-prototype.md)：引擎不改，`rendererBehind.ts` 把引擎座標投影成透視、由遠到近畫；小貓用還原的背影貓 `catSprite.ts`（數值在 `gameBehind.ts`），只能左右移動；大廳切換，選擇只在記憶體。

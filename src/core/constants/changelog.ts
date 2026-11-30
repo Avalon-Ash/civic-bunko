@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter-behind',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰：試玩「背後視角」',
+    items: [
+      '關卡大廳可以切到「背後視角（試玩）」：鏡頭在小貓背後，史萊姆從遠方跑過來、越來越大，像老遊戲機的基地關',
+      '這個模式的小貓是背影版（領隊戴紅領巾），只能左右移動，雙擊（電腦按 X）一樣會翻滾閃避',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter-roll',
     date: '2026-11-30',
     title: '史萊姆奪回戰：小貓換成你的小貓、會翻滾閃避',

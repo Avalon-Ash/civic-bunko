@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- 開發機看圖頁：背後視角模式的背影小貓橫滾逐格（每列一套，左到右是翻滾的時間；第一列是領隊、有紅領巾）。?dark=1 看深色 -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game behind roll</title>
+    <style>
+      body { margin: 0; font: 12px sans-serif; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      import { drawTopDownCat } from '/src/ui/game/catSprite.ts';
+      import { GAME_BIOMES, GAME_ROLL, GAME_SUITS } from '/src/core/constants/game.ts';
+
+      const dark = new URLSearchParams(location.search).has('dark');
+      const ROWS = [['leader', null, 0], ...[null, ...GAME_SUITS.map((s) => s.id)].map((s) => [s ?? 'none', s, 1])];
+      const FRAMES = 9;
+      const CELL = 100;
+      const W = FRAMES * CELL;
+      const H = ROWS.length * CELL;
+      const c = document.getElementById('c');
+      c.width = W * 2;
+      c.height = H * 2;
+      c.style.width = `${W}px`;
+      const ctx = c.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.fillStyle = GAME_BIOMES[0][dark ? 'dark' : 'light'].lane;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = dark ? '#fff' : '#3c3445';
+      ROWS.forEach(([label, suit, index], row) => {
+        ctx.fillText(label, 4, row * CELL + 12);
+        for (let i = 0; i < FRAMES; i += 1) {
+          const rollMs = i === 0 ? 0 : GAME_ROLL.sequenceMs - index * GAME_ROLL.staggerMs - (GAME_ROLL.durationMs * i) / FRAMES;
+          drawTopDownCat(ctx, { x: (i + 0.5) * CELL, y: row * CELL + 58, zoom: 1.5, furId: undefined, suit, elapsedMs: 0, index, rollMs, dark, reducedMotion: false, hurt: false, hurtRim: 0 });
+        }
+      });
+      document.title = 'ready';
+    </script>
+  </body>
+</html>

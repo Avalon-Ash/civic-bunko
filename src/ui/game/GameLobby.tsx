@@ -7,6 +7,8 @@ import { buildGameStage } from '../../game/cardStage';
 import type { CardView } from '../../selectors/cards';
 import { Button } from '../kit/Button';
 import { Cat } from '../kit/Cat';
+import { Segmented, type SegmentedOption } from '../kit/Segmented';
+import type { GameView } from './CardShooterModal';
 import { GAME_EXIT_LABEL } from './GameOverlays';
 
 export interface GameLobbyProps {
@@ -18,7 +20,15 @@ export interface GameLobbyProps {
   onRun: (cardId: string) => void;
   onPick: (cardId: string) => void;
   onClose: () => void;
+  /** 視角（俯視／背後視角試玩）；只在記憶體 */
+  view: GameView;
+  onViewChange: (view: GameView) => void;
 }
+
+const VIEW_OPTIONS: SegmentedOption<GameView>[] = [
+  { value: 'top', label: '俯視' },
+  { value: 'behind', label: '背後視角（試玩）' },
+];
 
 export function GameLobby(props: GameLobbyProps) {
   if (!props.open || typeof document === 'undefined') return null;
@@ -26,7 +36,7 @@ export function GameLobby(props: GameLobbyProps) {
   return createPortal(<LobbyPanel {...props} />, document.body);
 }
 
-function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) {
+function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange }: GameLobbyProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -84,6 +94,14 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
           <h2>貓咪史萊姆奪回戰</h2>
           <p>史萊姆王把圖卡吃掉了！打倒牠，邊打邊把重點搶回來</p>
         </header>
+
+        <Segmented
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={onViewChange}
+          ariaLabel="遊戲視角"
+          className="cb-seg-fill"
+        />
 
         {runCard ? (
           <section className="cb-game-lobby-run">

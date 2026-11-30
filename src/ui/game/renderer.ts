@@ -28,18 +28,18 @@ import {
 } from './sprites';
 
 /** 兩個 #rrggbb 依比例混色（k=0 回 a、k=1 回 b） */
-function mixHex(a: string, b: string, k: number): string {
+export function mixHex(a: string, b: string, k: number): string {
   const pa = parseInt(a.slice(1), 16);
   const pb = parseInt(b.slice(1), 16);
   const ch = (shift: number) => Math.round(((pa >> shift) & 255) * (1 - k) + ((pb >> shift) & 255) * k);
   return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
 }
 
-function biomeSpec(id: GameBiomeId) {
+export function biomeSpec(id: GameBiomeId) {
   return GAME_BIOMES.find((b) => b.id === id) ?? GAME_BIOMES[0]!;
 }
 
-function propKindsForBiome(biomeId: GameBiomeId): readonly [SceneryKind, SceneryKind, SceneryKind] {
+export function propKindsForBiome(biomeId: GameBiomeId): readonly [SceneryKind, SceneryKind, SceneryKind] {
   switch (biomeId) {
     case 'meadow':
       return ['tree', 'stump', 'flower'];
@@ -522,7 +522,7 @@ export function renderGameCanvas(
 }
 
 /** 四角星火花（命中點、開火口） */
-function drawImpactStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+export function drawImpactStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
   const inner = r * 0.32;
   ctx.fillStyle = color;
   ctx.strokeStyle = GAME_LINE_COLOR;

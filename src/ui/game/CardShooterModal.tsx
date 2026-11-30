@@ -46,6 +46,7 @@ import {
   type GameNextAction,
 } from './GameOverlays';
 import { renderGameCanvas } from './renderer';
+import { renderGameCanvasBehind } from './rendererBehind';
 import { SquadLayer, createSquadFacing, updateSquadLayer } from './SquadLayer';
 import { createGameAssetCache, releaseSurface, type GameAssetCache } from './spriteCache';
 
@@ -64,7 +65,11 @@ export interface CardShooterModalProps {
   nextAction?: GameNextAction | null;
   /** 離開按鈕的字；從關卡大廳開的遊戲離開是回大廳 */
   exitLabel?: string;
+  /** 視角：俯視（預設）或背後視角（試玩，ADR 0028）；只影響畫法與能不能上下移動 */
+  view?: GameView;
 }
+
+export type GameView = 'top' | 'behind';
 
 interface HudSnapshot {
   phase: GamePhase;
@@ -141,6 +146,7 @@ function CardShooterSession({
   hasQuizStep = false,
   nextAction = null,
   exitLabel = GAME_EXIT_LABEL.toCards,
+  view = 'top',
 }: CardShooterModalProps) {
   useWorld(world);
 
@@ -160,6 +166,10 @@ function CardShooterSession({
     const cats = houseCats(world);
     return Array.from({ length: GAME_PLAYER.maxCats }, (_, i) => cats[i]?.outfit.fur ?? GAME_DEFAULT_FURS[i]);
   }, [world]);
+  const baseFursRef = useRef(baseFurs);
+  baseFursRef.current = baseFurs;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const squadElsRef = useRef<(HTMLDivElement | null)[]>([]);
   const squadFacingRef = useRef(createSquadFacing(GAME_PLAYER.startX));
 
@@ -214,6 +224,10 @@ function CardShooterSession({
       canvas.height = targetH;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (viewRef.current === 'behind') {
+      renderGameCanvasBehind(ctx, stateRef.current, baseFursRef.current, darkThemeRef.current, reducedMotionRef.current);
+      return;
+    }
     renderGameCanvas(
       ctx,
       stateRef.current,
@@ -442,11 +456,13 @@ function CardShooterSession({
           const keys = keysRef.current;
           const moveX = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
           const moveY = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
+          // 背後視角只左右移動：上下鎖在起點那一排
+          const behind = viewRef.current === 'behind';
           const input: GameInput = {
             targetX: pointerTargetRef.current?.x ?? null,
-            targetY: pointerTargetRef.current?.y ?? null,
+            targetY: behind ? (pointerTargetRef.current ? cur.player.y : null) : (pointerTargetRef.current?.y ?? null),
             moveX,
-            moveY,
+            moveY: behind ? 0 : moveY,
             roll: rollRequestedRef.current,
           };
           // 停頓與零時間畫格不會讀取輸入，等到下一個模擬步才消耗請求。
@@ -604,13 +620,15 @@ function CardShooterSession({
           onLostPointerCapture={(e) => finishPointer(e, true)}
         >
           <canvas ref={canvasRef} className="cb-game-canvas" />
-          <SquadLayer
-            furs={baseFurs}
-            suit={hud.suit}
-            setEl={(i, el) => {
-              squadElsRef.current[i] = el;
-            }}
-          />
+          {view === 'top' ? (
+            <SquadLayer
+              furs={baseFurs}
+              suit={hud.suit}
+              setEl={(i, el) => {
+                squadElsRef.current[i] = el;
+              }}
+            />
+          ) : null}
 
           <GameHud
             title={card.title}

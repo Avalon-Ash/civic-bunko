@@ -2,13 +2,14 @@
 // 沿途截圖（王出場、五隻貓、過關、回到大廳），並記錄：
 // - 每個階段排了幾個 Web Audio 音（patch createOscillator 計數；加 --autoplay-policy 讓無頭 Chrome 不必手勢就能出聲）
 // - 五隻貓時的幀時間（requestAnimationFrame 間隔）
-// 用法：先開 dev server，再 node tools/gallery/game-run.mjs <輸出資料夾> [light|dark] [第幾關，預設 2：4 層重點才會湊滿 5 隻貓]
+// 用法：先開 dev server，再 node tools/gallery/game-run.mjs <輸出資料夾> [light|dark] [第幾關，預設 2：4 層重點才會湊滿 5 隻貓] [top|behind]
 import { resolve } from 'node:path';
 import { GOTO_CARDS, clickText, openChrome, wait } from './cdp.mjs';
 
 const OUT = resolve(process.argv[2] ?? 'run');
 const SCHEME = process.argv[3] === 'dark' ? 'dark' : 'light';
 const LEVEL = Number(process.argv[4] ?? 2);
+const VIEW = process.argv[5] === 'behind' ? 'behind' : 'top';
 const URL = process.env.GAME_URL ?? 'http://localhost:3100/';
 /** 整關最多跑多久（毫秒） */
 const RUN_LIMIT_MS = 300_000;
@@ -44,6 +45,10 @@ try {
   await wait(800);
   await page.evaluate(clickText('/進入遊戲/'));
   await wait(800);
+  if (VIEW === 'behind') {
+    await page.evaluate(clickText('/背後視角/'));
+    await wait(300);
+  }
   // 從關卡列表點第 LEVEL 關（自選路線：過關後應回到大廳）
   await page.evaluate(`document.querySelectorAll('.cb-game-lobby-level')[${LEVEL - 1}]?.click()`);
   await wait(1500);
