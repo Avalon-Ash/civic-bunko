@@ -27,6 +27,7 @@ export const GAME_PLAYER = {
   touchLiftY: 44,
   keySpeed: 295,
   /** 頂視小貓在邏輯座標裡的繪製縮放比例（1＝約 56px 寬，占場寬約 16%） */
+  /** 領隊與子機畫多大（GAME_SQUAD_ART.baseWidth 的倍數） */
   leadScale: 1.08,
   /** 保留跟隨貓的套裝細節，以略放大領隊拉開尺寸差 */
   optionScale: 0.91,
@@ -305,28 +306,6 @@ export const GAME_BASIC_WEAPON = {
   maxLevel: 3,
 } as const;
 
-export interface GameFurPalette {
-  fur: string;
-  patch: string;
-  ear: string;
-  lightFaceInk?: boolean;
-}
-
-/** 對照 src/theme.css 的小貓毛色，供 Canvas 頂視小貓使用 */
-export const GAME_FUR_PALETTES: Readonly<Record<string, GameFurPalette>> = {
-  default: { fur: '#fffdf9', patch: '#c9ad94', ear: '#f3c3c4' },
-  'fur-orange': { fur: '#ffe2bf', patch: '#ef9f55', ear: '#f3c3c4' },
-  'fur-gray': { fur: '#eceae8', patch: '#9d9894', ear: '#f3c3c4' },
-  'fur-black': { fur: '#4b4249', patch: '#2e282d', ear: '#a96a7b', lightFaceInk: true },
-  'fur-gold': { fur: '#ffe993', patch: '#f0b93c', ear: '#f3c3c4' },
-  'fur-milktea': { fur: '#ebd7c1', patch: '#bc926b', ear: '#f3c3c4' },
-  'fur-tabby': { fur: '#dfa973', patch: '#7d4c28', ear: '#f3c3c4' },
-  'fur-silver': { fur: '#d7dde3', patch: '#555f6b', ear: '#f3c3c4' },
-  'fur-tuxedo': { fur: '#4b4249', patch: '#fffdf9', ear: '#a96a7b', lightFaceInk: true },
-  'fur-calico': { fur: '#fffdf9', patch: '#ef9f55', ear: '#f3c3c4' },
-  'fur-siamese': { fur: '#f7ebd7', patch: '#6b4b3a', ear: '#c8968f' },
-};
-
 /** 場內特效與粒子語意色（由常數集中管理，不散落於引擎模擬函式） */
 export const GAME_EFFECT_COLORS = {
   coin: '#ffd54a',
@@ -385,69 +364,6 @@ export const GAME_JUICE = {
 } as const;
 
 /**
- * 戰場上的俯視小貓（從斜後上方看、往畫面上方跑）：尺寸、線寬、步態都在這裡。
- * 規格在 docs/plans/game-art.md §3；座標以每隻貓的位置為原點、+y 朝下，再乘 GAME_PLAYER 的 lead／optionScale。
- */
-export const GAME_CAT_ART = {
-  lineOuter: 2.4,
-  lineInner: 1.2,
-  /** 深色模式在深色外線外再描一圈淺色護邊，暗色套裝才浮得出來 */
-  darkRim: '#f4e9dc',
-  darkRimExtra: 2,
-  shadow: { x: 0, y: 19, rx: 19, ry: 5, color: 'rgba(42, 32, 24, 0.16)' },
-  head: { x: 0, y: -9, rx: 20, ry: 15 },
-  body: { x: 0, y: 6, rx: 17, ry: 13 },
-  /** 只露兩隻後腳 */
-  foot: { x: 11.5, y: 17, r: 5 },
-  /** 耳朵三點（右邊；左邊鏡像）：耳根內、耳尖、耳根外 */
-  ear: { inner: [9, -16], tip: [16, -27], outer: [21, -13] },
-  tail: { from: [0, 14], ctrl: [3, 25], to: [10, 27], width: 6 },
-  /** 跑姿：後腳一前一後交替（footPx）、往外踢（footOutPx），尾尖左右 */
-  gait: { periodMs: 360, staggerMs: 60, footPx: 2.5, footOutPx: 1.5, tailPx: 3, bobPx: 1 },
-  highlight: 'rgba(255, 255, 255, 0.6)',
-  hurtRim: '#fff3d6',
-  hurtRimWidth: 6,
-  sweat: '#8ad4ff',
-  /** 領隊前方兩側的實心翼標，避開隊員臉與套裝紋樣 */
-  /**
-   * 領隊的記號：脖子上的紅色小領巾（背面看得到結和兩條飄帶，正面是下巴下的結）。
-   * 2026-11-30 使用者說翼標像蝙蝠、嚇人，改成領巾。
-   */
-  scarf: { color: '#e8576b', shade: '#c4405a', y: 5, halfWidth: 13, band: 3.6, tailLen: 7 },
-  /** 正面（翻滾轉到正面時）：臉在頭的下半，臉的大小比背影上的舊版大一點才看得清 */
-  face: {
-    opening: { y: -6, rx: 14.5, ry: 10.8 },
-    eye: { x: 6.4, y: -2.2, r: 2.2, shineR: 0.8, shineOffset: 0.6 },
-    cheek: { x: 10.2, y: 1.8, rx: 3, ry: 1.9 },
-    mouth: { halfWidth: 3.6, y: 1.6, depth: 3.1, lineWidth: 1.45 },
-    inkOnDark: '#f7e6d5',
-  },
-  /** 正面的身體：下巴下露出兩隻前腳、肚子、尾巴繞到一側 */
-  front: {
-    body: { x: 0, y: 9, rx: 15, ry: 11 },
-    belly: { x: 0, y: 11, rx: 8.5, ry: 7.5, color: '#fff7e6' },
-    paw: { x: 6, y: 18, rx: 4.6, ry: 3.6 },
-    tail: { from: [10, 14], ctrl: [22, 14], to: [20, 2] },
-  },
-  /**
-   * 翻滾＝原地小跳一下、轉一圈：背影 → 側身（壓窄）→ 正面 → 側身 → 背影。
-   * 寬度＝|cos(轉的角度)|，不低於 minWidth；cos<0 那半圈換畫正面（另外畫的，不是把臉貼在背影上）。
-   */
-  roll: {
-    /** 側身最窄只壓到一半寬，不會變成一根細條 */
-    minWidth: 0.5,
-    /** 轉身的節奏：越大越快帶過側身、在背面與正面停留越久（0＝等速） */
-    ease: 0.35,
-    tiltRad: 0.1,
-    liftPx: 8,
-    swayPx: 2,
-    flashMs: 110,
-    flashWidth: 2.2,
-    flashColor: '#f5ebd5',
-  },
-} as const;
-
-/**
  * 地貌降階（docs/plans/game-art.md §4）：背景退成襯底，貓、敵人、子彈先被看到。
  * 混色比例是「往 tile／lane 色走多少」，0＝跟底色一樣、1＝原色。
  */
@@ -465,25 +381,29 @@ export const GAME_MONSTER_ART = {
   crown: { gold: '#ffd447', gem: '#ff5a7a', lobeK: 0.2 },
 } as const;
 
-/** 套裝的背影配色：顏色照衣櫥 KIGURUMI（src/ui/kit/wardrobe/art.tsx）同一組 theme.css 色票 */
-export interface GameSuitBackColors {
-  main: string;
-  shade: string;
-  /** 第一眼辨認的特徵色（背鰭、斑、紋、月亮…） */
-  accent: string;
-  /** 第二特徵色（角、腳尖、絨尾…） */
-  extra: string;
-}
-
-export const GAME_SUIT_BACK: Readonly<Record<GameSuitId, GameSuitBackColors>> = {
-  dino: { main: '#8ccf86', shade: '#6cb468', accent: '#f6c94e', extra: '#c4ebd3' },
-  cow: { main: '#fff7e6', shade: '#eadcc4', accent: '#3c3445', extra: '#f3dca0' },
-  tiger: { main: '#f5a24b', shade: '#df8a33', accent: '#3c3445', extra: '#fff7e6' },
-  frog: { main: '#c3e36e', shade: '#a6c955', accent: '#fffdf9', extra: '#3c3445' },
-  penguin: { main: '#3b4a7a', shade: '#2e3b63', accent: '#fff7e6', extra: '#f6c94e' },
-  bunny: { main: '#ffd0da', shade: '#f2b6c4', accent: '#fff7e6', extra: '#ffffff' },
-  pajama: { main: '#cdb6ee', shade: '#b39ade', accent: '#f6c94e', extra: '#fff7e6' },
-};
+/**
+ * 戰場上的小貓直接用 App 的小貓（CatBody，衣櫥同一套娃娃裝），疊在畫布上（ADR 0027）。
+ * 2026-11-30 使用者看過對照圖選了 fly（披風飛行的姿勢），斜著往右上（往左移動時鏡像）。
+ * 寬度是邏輯座標（GAME_VIEW 360 寬），再乘 GAME_PLAYER 的 lead／optionScale。
+ */
+export const GAME_SQUAD_ART = {
+  pose: 'fly',
+  baseWidth: 62,
+  /** 往右上斜幾度（往左時反過來） */
+  tiltDeg: 30,
+  /** CatBody 圖框裡貓身體中心大約在高度的幾 %，用來對齊邏輯座標 */
+  anchorYPct: 62,
+  /** 左右移動超過幾 px 才換方向（免得原地抖動一直翻面） */
+  facingDeadPx: 0.6,
+  /** 翻滾＝原地小跳、轉一圈（整隻旋轉，大小不變、不壓扁） */
+  spinLiftPx: 12,
+  /** 地上的影子：在貓下方多遠、多大 */
+  shadow: { dy: 16, rx: 20, ry: 5.5, color: 'rgba(42, 32, 24, 0.18)' },
+  /** 領隊披衣櫥的小披風（fly 本來就是披風飛行的姿勢），跟子機分得出來；領結會被頭擋住所以不用 */
+  leaderBack: 'cape',
+  /** 受傷無敵時的閃爍週期 */
+  hurtBlinkMs: 90,
+} as const;
 
 /** 援軍小貓（若家裡還沒領養滿 5 隻）預設毛色 */
 export const GAME_DEFAULT_FURS: readonly (ItemId | undefined)[] = [

@@ -46,6 +46,7 @@ import {
   type GameNextAction,
 } from './GameOverlays';
 import { renderGameCanvas } from './renderer';
+import { SquadLayer, createSquadFacing, updateSquadLayer } from './SquadLayer';
 import { createGameAssetCache, releaseSurface, type GameAssetCache } from './spriteCache';
 
 export interface CardShooterModalProps {
@@ -159,8 +160,8 @@ function CardShooterSession({
     const cats = houseCats(world);
     return Array.from({ length: GAME_PLAYER.maxCats }, (_, i) => cats[i]?.outfit.fur ?? GAME_DEFAULT_FURS[i]);
   }, [world]);
-  const baseFursRef = useRef(baseFurs);
-  baseFursRef.current = baseFurs;
+  const squadElsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const squadFacingRef = useRef(createSquadFacing(GAME_PLAYER.startX));
 
   const isSoundEnabled = soundOn(world);
   const soundEnabledRef = useRef(isSoundEnabled);
@@ -216,12 +217,13 @@ function CardShooterSession({
     renderGameCanvas(
       ctx,
       stateRef.current,
-      baseFursRef.current,
       darkThemeRef.current,
       reducedMotionRef.current,
       assetCacheRef.current ?? undefined,
       dpr,
     );
+    // 疊在畫布上的 App 小貓跟著同一格更新
+    updateSquadLayer(stateRef.current, squadElsRef.current, squadFacingRef.current, reducedMotionRef.current);
   }, []);
 
   const resetStage = useCallback(() => {
@@ -602,6 +604,13 @@ function CardShooterSession({
           onLostPointerCapture={(e) => finishPointer(e, true)}
         >
           <canvas ref={canvasRef} className="cb-game-canvas" />
+          <SquadLayer
+            furs={baseFurs}
+            suit={hud.suit}
+            setEl={(i, el) => {
+              squadElsRef.current[i] = el;
+            }}
+          />
 
           <GameHud
             title={card.title}

@@ -5,13 +5,12 @@ import {
   GAME_JUICE,
   GAME_LINE_COLOR,
   GAME_PACING,
-  GAME_PLAYER,
   GAME_SCENERY_ART,
+  GAME_SQUAD_ART,
   GAME_VIEW,
 } from '../../core/constants/game';
 import type { GameBiomeId } from '../../core/types';
 import { getSquadPositions, type GameEnemy, type GamePickup, type GameState } from '../../game/engine';
-import { drawTopDownCat } from './catSprite';
 import { blitSurface, type CanvasSurface, type GameAssetCache } from './spriteCache';
 import {
   drawBiomeLandmark,
@@ -334,7 +333,6 @@ function drawCachedCoin(
 export function renderGameCanvas(
   ctx: CanvasRenderingContext2D,
   state: GameState,
-  baseFurs: readonly (string | undefined)[],
   dark: boolean,
   reducedMotion: boolean,
   cache?: GameAssetCache,
@@ -385,26 +383,12 @@ export function renderGameCanvas(
     }
   }
 
-  // 貓與翻滾護邊畫在王和彈幕後面，與自己的地面標記一起讀。
-  const isHurt = state.player.invulnMs > 0;
-  const hurtElapsed = GAME_PLAYER.invulnMs - state.player.invulnMs;
-  const hurtRim = isHurt ? Math.max(0, 1 - hurtElapsed / GAME_JUICE.hurtRimMs) : 0;
-  const rollMs = state.player.rollMs || state.player.celebrationRollMs;
-  for (let i = squad.length - 1; i >= 0; i -= 1) {
-    const pos = squad[i];
-    if (!pos) continue;
-    drawTopDownCat(ctx, {
-      ...pos,
-      furId: baseFurs[i],
-      suit: state.player.suit,
-      elapsedMs: state.elapsedMs,
-      index: i,
-      rollMs,
-      dark,
-      reducedMotion,
-      hurt: isHurt,
-      hurtRim,
-    });
+  // 小貓本身是疊在畫布上的 App 小貓（SquadLayer，ADR 0027）；畫布只畫牠們地上的影子
+  ctx.fillStyle = GAME_SQUAD_ART.shadow.color;
+  for (const pos of squad) {
+    ctx.beginPath();
+    ctx.ellipse(pos.x, pos.y + GAME_SQUAD_ART.shadow.dy, GAME_SQUAD_ART.shadow.rx, GAME_SQUAD_ART.shadow.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // 開火的小閃光（貓頭上方、子彈出口）

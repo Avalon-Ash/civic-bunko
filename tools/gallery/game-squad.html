@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- 開發機看圖頁：遊戲裡的 App 小貓（SquadLayer）翻滾逐格。每列一套，左到右是翻滾的時間；
+     第 1 欄是平常（朝右）、最後一欄是往左移動（鏡像）。位置與翻滾用遊戲同一個 updateSquadLayer 算。?dark=1 看深色 -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game squad frames</title>
+    <style>
+      body { margin: 0; font: 12px sans-serif; }
+      .row { display: flex; align-items: center; }
+      .label { width: 64px; padding-left: 6px; }
+      .cell { position: relative; width: 110px; height: 110px; overflow: hidden; }
+      .stage { position: absolute; width: 480px; height: 747px; left: -185px; top: -318px; container-type: inline-size; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import '/src/theme.css';
+      import '/src/ui/app.css';
+      import '/src/ui/styles/game.css';
+      import { createElement as h, useLayoutEffect, useRef } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { GAME_BIOMES, GAME_DEFAULT_FURS, GAME_ROLL, GAME_SUITS } from '/src/core/constants/game.ts';
+      import { createGameState } from '/src/game/engine.ts';
+      import { buildGameStage } from '/src/game/cardStage.ts';
+      import { SquadLayer, createSquadFacing, updateSquadLayer } from '/src/ui/game/SquadLayer.tsx';
+
+      const dark = new URLSearchParams(location.search).has('dark');
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.body.style.background = GAME_BIOMES[0][dark ? 'dark' : 'light'].lane;
+      const SUITS = [null, ...GAME_SUITS.map((s) => s.id)];
+      const FRAMES = 9;
+      const stage = buildGameStage({ id: 'g', title: 't', hook: 'h', subjectKey: 's', faces: [] });
+
+      function Frame({ suit, frame }) {
+        const els = useRef([]);
+        useLayoutEffect(() => {
+          const base = createGameState(stage);
+          const left = frame === FRAMES;
+          const rollMs = frame === 0 || left ? 0 : GAME_ROLL.sequenceMs - (GAME_ROLL.durationMs * frame) / FRAMES;
+          const state = { ...base, phase: 'playing', player: { ...base.player, x: 180, y: 280, suit, catCount: 1, rollMs } };
+          const face = createSquadFacing(left ? 190 : 180);
+          updateSquadLayer(state, els.current, face, false);
+        });
+        return h('div', { className: 'cell' }, h('div', { className: 'stage' },
+          h(SquadLayer, { furs: GAME_DEFAULT_FURS, suit, setEl: (i, el) => { els.current[i] = el; } })));
+      }
+
+      const rows = SUITS.map((suit) =>
+        h('div', { className: 'row', key: String(suit) }, [
+          h('div', { className: 'label', key: 'l' }, suit ?? 'none'),
+          ...Array.from({ length: FRAMES + 1 }, (_, f) => h(Frame, { suit, frame: f, key: f })),
+        ]),
+      );
+      createRoot(document.getElementById('root')).render(h('div', null, rows));
+      setTimeout(() => (document.title = 'ready'), 800);
+    </script>
+  </body>
+</html>

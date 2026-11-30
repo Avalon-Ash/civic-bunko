@@ -66,6 +66,42 @@
   height: 100%;
 }
 
+/* 疊在畫布上的 App 小貓（ADR 0027）：位置與翻滾由 updateSquadLayer 每格改 transform，
+   在畫布之上、HUD（z-index ≥ 2）之下 */
+.cb-game-squad {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cb-game-squad-cat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.cb-game-squad-cat .cb-pet-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 受傷剛開始：奶油色光暈；之後閃一閃（不變透明） */
+.cb-game-squad-cat.is-hurt-start {
+  filter: drop-shadow(0 0 2px #fff3d6) drop-shadow(0 0 4px #fff3d6);
+}
+
+.cb-game-squad-cat.is-blink {
+  filter: brightness(1.3);
+}
+
+.cb-game-squad-cat.is-flash {
+  filter: drop-shadow(0 0 3px #f5ebd5);
+}
+
 /* ── 場內懸浮頂部膠囊 HUD ─────────────────────────────────── */
 
 .cb-game-top-bar {
