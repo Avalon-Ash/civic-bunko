@@ -1005,7 +1005,8 @@ export function drawBiomeLandmark(
     }
     case 'forest': {
       // 暖陽樹林光斑＋長苔蘚的空心倒木
-      ctx.fillStyle = dark ? 'rgba(255, 238, 150, 0.08)' : 'rgba(255, 250, 195, 0.35)';
+      // 光斑要淡到不像戰鬥效果圈（盲評 GA2）
+      ctx.fillStyle = dark ? 'rgba(255, 238, 150, 0.05)' : 'rgba(255, 250, 195, 0.14)';
       ctx.beginPath();
       ctx.ellipse(width * 0.54, y - 4, 62, 34, 0.2, 0, Math.PI * 2);
       ctx.fill();

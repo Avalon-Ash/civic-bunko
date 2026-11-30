@@ -26,7 +26,8 @@ export const GAME_PLAYER = {
   keySpeed: 295,
   /** 頂視小貓在邏輯座標裡的繪製縮放比例（1＝約 56px 寬，占場寬約 16%） */
   leadScale: 1,
-  optionScale: 0.88,
+  /** 跟隨小貓畫多大（只影響畫面；盲評 GA2：原尺寸太小、細部縮成點） */
+  optionScale: 0.95,
 } as const;
 
 export interface GameBiomePalette {
@@ -349,7 +350,7 @@ export const GAME_JUICE = {
   /** 全畫面閃光（alpha 是最亮那一刻；reduced-motion 時減半） */
   screenFlash: {
     /** 被打到只紅四周（vignette），中間的貓和子彈保持看得清楚 */
-    playerHit: { ms: 220, color: '#ff4f7b', alpha: 0.55, vignette: true },
+    playerHit: { ms: 220, color: '#ff4f7b', alpha: 0.36, vignette: true },
     eliteKill: { ms: 140, color: '#fff6c8', alpha: 0.22, vignette: false },
     bossKill: { ms: 320, color: '#ffffff', alpha: 0.6, vignette: false },
   },
@@ -370,14 +371,15 @@ export const GAME_CAT_ART = {
   darkRim: '#f4e9dc',
   darkRimExtra: 2,
   shadow: { x: 0, y: 19, rx: 19, ry: 5, color: 'rgba(42, 32, 24, 0.16)' },
-  head: { x: 0, y: -9, rx: 22, ry: 15.5 },
+  head: { x: 0, y: -9, rx: 20, ry: 15 },
   body: { x: 0, y: 6, rx: 17, ry: 13 },
   /** 只露兩隻後腳 */
-  foot: { x: 11, y: 16, r: 4.5 },
+  foot: { x: 11.5, y: 17, r: 5 },
   /** 耳朵三點（右邊；左邊鏡像）：耳根內、耳尖、耳根外 */
   ear: { inner: [9, -16], tip: [16, -27], outer: [21, -13] },
-  tail: { from: [0, 14], ctrl: [2, 24], to: [8, 26], width: 5 },
-  gait: { periodMs: 360, staggerMs: 60, footPx: 1.5, tailPx: 3, bobPx: 1 },
+  tail: { from: [0, 14], ctrl: [3, 25], to: [10, 27], width: 6 },
+  /** 跑姿：後腳一前一後交替（footPx）、往外踢（footOutPx），尾尖左右 */
+  gait: { periodMs: 360, staggerMs: 60, footPx: 2.5, footOutPx: 1.5, tailPx: 3, bobPx: 1 },
   highlight: 'rgba(255, 255, 255, 0.6)',
   hurtRim: '#fff3d6',
   hurtRimWidth: 6,
@@ -389,7 +391,7 @@ export const GAME_CAT_ART = {
  * 混色比例是「往 tile／lane 色走多少」，0＝跟底色一樣、1＝原色。
  */
 export const GAME_SCENERY_ART = {
-  tileMix: 0.35,
+  tileMix: 0.2,
   laneMix: 0.55,
   /** 路上的踏石只留淡淡的形狀 */
   stoneAlpha: 0.5,

@@ -193,19 +193,20 @@
   align-items: center;
   gap: 8px;
   max-width: 92%;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
-  background: var(--gm-butter);
+  background: color-mix(in srgb, var(--gm-cream) 88%, transparent);
   color: var(--gm-ink);
-  border: 2.2px solid var(--gm-line);
-  box-shadow: 0 2.5px 0 var(--gm-line);
-  font-size: 0.76rem;
+  border: 1.6px solid var(--gm-line);
+  box-shadow: none;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .cb-game-weapon-pill.is-highlight {
-  background: var(--gm-pink);
+  /* 換裝提示：淡奶油底，不要比戰場上的貓還搶眼（盲評 GA2） */
+  background: var(--gm-butter);
 }
 
 .cb-game-weapon-label {

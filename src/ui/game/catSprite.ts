@@ -73,6 +73,7 @@ export function drawTopDownCat(ctx: CanvasRenderingContext2D, o: TopDownCatOptio
   const ph = o.reducedMotion ? 0 : Math.sin((t / A.gait.periodMs) * Math.PI * 2);
   const bob = o.reducedMotion ? 0 : Math.sin((t / A.gait.periodMs) * Math.PI * 4) * A.gait.bobPx;
   const foot = ph * A.gait.footPx;
+  const footOut = Math.abs(ph) * A.gait.footOutPx;
   const tailSwing = ph * A.gait.tailPx;
 
   ctx.save();
@@ -101,7 +102,7 @@ export function drawTopDownCat(ctx: CanvasRenderingContext2D, o: TopDownCatOptio
   }
 
   drawTail(ctx, suit, pal.patch, main, sc, tailSwing, o.dark);
-  drawFeet(ctx, suit, main, sc, foot, o.dark);
+  drawFeet(ctx, suit, main, sc, foot, footOut, o.dark);
 
   // 身體（豆形，蓋住腳跟）
   paint(ctx, BODY, main, o.dark);
@@ -124,12 +125,6 @@ export function drawTopDownCat(ctx: CanvasRenderingContext2D, o: TopDownCatOptio
   // 頭（圓後腦），下緣一小段內弧暗示後頸
   paint(ctx, HEAD, main, o.dark);
   drawHeadMarks(ctx, suit, pal.patch, sc);
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = A.lineInner;
-  ctx.beginPath();
-  ctx.moveTo(-8, A.head.y + A.head.ry - 3.5);
-  ctx.quadraticCurveTo(0, A.head.y + A.head.ry - 1, 8, A.head.y + A.head.ry - 3.5);
-  ctx.stroke();
 
   // 左上一小段亮面，留出後腦的大色塊
   ctx.strokeStyle = A.highlight;
@@ -239,11 +234,14 @@ function drawFeet(
   main: string,
   sc: (typeof GAME_SUIT_BACK)[GameSuitId] | null,
   foot: number,
+  footOut: number,
   dark: boolean,
 ): void {
   for (const side of [-1, 1]) {
+    // 往後蹬的那隻腳往下、往外踢一點，有跑步的感覺
+    const back = side * foot > 0;
     const fy = A.foot.y + side * foot;
-    const fx = side * A.foot.x;
+    const fx = side * (A.foot.x + (back ? footOut : 0));
     if (suit === 'frog') {
       // 兩隻寬圓後腳
       paint(ctx, ellipsePath(side * (A.foot.x + 2), fy + 1, 7, 5, side * 0.3), main, dark);
@@ -280,10 +278,10 @@ function drawBodyMarks(
     // 奶白背上兩塊不對稱深斑
     ctx.fillStyle = sc.accent;
     ctx.beginPath();
-    ctx.ellipse(-7, 12, 6.5, 4.5, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(-7, 12, 9, 6.3, -0.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(9, 14, 4, 3.4, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(10, 14, 5.6, 4.8, 0.5, 0, Math.PI * 2);
     ctx.fill();
   } else if (suit === 'tiger') {
     ctx.strokeStyle = sc.accent;
@@ -382,10 +380,10 @@ function drawEars(
       ctx.save();
       ctx.translate(side * 8, -18);
       ctx.rotate(side * 0.18 + sway);
-      paint(ctx, ellipsePath(0, -9, 5, 12.5), main, o.dark);
+      paint(ctx, ellipsePath(0, -9, 7, 13), main, o.dark);
       ctx.fillStyle = sc.accent;
       ctx.beginPath();
-      ctx.ellipse(0, -9, 2.4, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -9, 3.4, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -460,7 +458,7 @@ function drawHeadMarks(
   } else if (suit === 'cow') {
     ctx.fillStyle = sc.accent;
     ctx.beginPath();
-    ctx.ellipse(10, -14, 6.5, 5, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(9, -14, 8.5, 6.5, 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
