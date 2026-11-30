@@ -22,7 +22,7 @@
 
 ## 決定
 
-- 小遊戲的小貓直接用 `src/ui/kit/CatBody.tsx`：姿勢 `fly`，斜 30 度往右上，往左移動時鏡像。毛色照家裡的貓，套裝用 `GAME_SUITS[].outfit`，跟衣櫥是同一套配件。領隊多披衣櫥的小披風（`cape`）。數值在 `GAME_SQUAD_ART`。
+- 小遊戲的小貓直接用 `src/ui/kit/CatBody.tsx`：姿勢 `fly`，轉 90 度讓頭朝畫面上方（使用者說「臉朝上」），往左移動時鏡像。毛色照家裡的貓，套裝用 `GAME_SUITS[].outfit`，跟衣櫥是同一套配件。領隊多披衣櫥的小披風（`cape`）。數值在 `GAME_SQUAD_ART`。
 - 小貓用 DOM 疊在畫布上（`src/ui/game/SquadLayer.tsx`），位在畫布之上、HUD 之下：
   - React 只在套裝或毛色改變時重畫。
   - 每一格由 `updateSquadLayer` 直接改 transform（`cqw` 換算邏輯座標）與 class，不經過 React。

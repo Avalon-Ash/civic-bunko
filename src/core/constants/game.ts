@@ -383,14 +383,14 @@ export const GAME_MONSTER_ART = {
 
 /**
  * 戰場上的小貓直接用 App 的小貓（CatBody，衣櫥同一套娃娃裝），疊在畫布上（ADR 0027）。
- * 2026-11-30 使用者看過對照圖選了 fly（披風飛行的姿勢），斜著往右上（往左移動時鏡像）。
+ * 2026-11-30 使用者看過對照圖選了 fly（披風飛行的姿勢），再說「臉朝上」：轉 90 度頭朝畫面上方往前飛（往左移動時鏡像）。
  * 寬度是邏輯座標（GAME_VIEW 360 寬），再乘 GAME_PLAYER 的 lead／optionScale。
  */
 export const GAME_SQUAD_ART = {
   pose: 'fly',
   baseWidth: 62,
-  /** 往右上斜幾度（往左時反過來） */
-  tiltDeg: 30,
+  /** fly 姿勢原本頭朝右，轉幾度讓頭朝上（往左時反過來轉） */
+  tiltDeg: 90,
   /** CatBody 圖框裡貓身體中心大約在高度的幾 %，用來對齊邏輯座標 */
   anchorYPct: 62,
   /** 左右移動超過幾 px 才換方向（免得原地抖動一直翻面） */
