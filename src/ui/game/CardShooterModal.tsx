@@ -1,5 +1,6 @@
 // 貓咪史萊姆奪回戰整合殼：管理遊戲階段生命週期、按需 RAF 迴圈、鍵盤／多指觸控、焦點鎖定與顯式資源回收。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { dispatch } from '../../core/commands';
 import {
   GAME_BIOMES,
@@ -117,9 +118,9 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 }
 
 export function CardShooterModal(props: CardShooterModalProps) {
-  if (!props.open) return null;
-  // key={props.card.id} 確保切卡時完整卸載／重建遊戲與畫布快取，且 card.seen 更新時維持在 victory_done
-  return <CardShooterSession key={props.card.id} {...props} />;
+  if (!props.open || typeof document === 'undefined') return null;
+  // 掛到 document.body 避免被 .cb-main 捲動容器困住而遭底部功能列（.cb-tabs）遮擋
+  return createPortal(<CardShooterSession key={props.card.id} {...props} />, document.body);
 }
 
 function CardShooterSession({
