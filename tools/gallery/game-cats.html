@@ -3,6 +3,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>game cats</title>
     <style>
       body { margin: 0; font: 13px sans-serif; }
@@ -13,50 +14,59 @@
     <canvas id="c"></canvas>
     <script type="module">
       import { drawTopDownCat } from '/src/ui/game/catSprite.ts';
-      import { GAME_PLAYER } from '/src/core/constants/game.ts';
+      import { GAME_BIOMES, GAME_DEFAULT_FURS, GAME_ROLL, GAME_SUITS } from '/src/core/constants/game.ts';
 
       const dark = new URLSearchParams(location.search).has('dark');
-      const SUITS = [null, 'dino', 'cow', 'tiger', 'frog', 'penguin', 'bunny', 'pajama'];
-      const FURS = [undefined, 'fur-orange', 'fur-black', 'fur-calico'];
-      const CELL = 120;
+      const SUITS = [null, ...GAME_SUITS.map(({ id }) => id)];
+      const PORTRAIT_FURS = [undefined, 'fur-orange', 'fur-black', 'fur-calico'];
+      const CELL_W = 198;
+      const CELL_H = 120;
+      const PORTRAIT_H = 166;
       const ZOOM = 2;
-      const W = SUITS.length * CELL;
-      const H = (FURS.length + 2) * CELL;
+      const W = SUITS.length * CELL_W;
+      const H = PORTRAIT_FURS.length * PORTRAIT_H + 4 * CELL_H;
       const c = document.getElementById('c');
-      const dpr = 2;
+      const dpr = Math.min(devicePixelRatio, 2);
       c.width = W * dpr;
       c.height = H * dpr;
       c.style.width = `${W}px`;
       c.style.height = `${H}px`;
       const ctx = c.getContext('2d');
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = dark ? '#2b3a2c' : '#a9dd8a';
+      ctx.fillStyle = GAME_BIOMES[0][dark ? 'dark' : 'light'].lane;
       ctx.fillRect(0, 0, W, H);
       ctx.font = '12px sans-serif';
       ctx.fillStyle = dark ? '#fff' : '#3c3445';
+      const midRollMs = GAME_ROLL.sequenceMs - GAME_ROLL.durationMs / 2;
       SUITS.forEach((suit, col) => {
-        FURS.forEach((fur, row) => {
+        const left = col * CELL_W;
+        const x = left + CELL_W / 2;
+        const shared = { suit, elapsedMs: 0, dark, reducedMotion: true, hurt: false, hurtRim: 0 };
+        PORTRAIT_FURS.forEach((furId, row) => {
           drawTopDownCat(ctx, {
-            x: col * CELL + CELL / 2,
-            y: row * CELL + CELL / 2 + 8,
-            scale: GAME_PLAYER.leadScale * ZOOM,
-            furId: fur,
-            suit,
-            elapsedMs: 0,
+            ...shared,
+            x,
+            y: (row + 0.5) * PORTRAIT_H + 10,
+            zoom: ZOOM,
+            furId,
             index: 0,
-            dark,
-            reducedMotion: true,
-            hurt: false,
-            hurtRim: 0,
           });
         });
-        ctx.fillText(suit ?? 'none', col * CELL + 6, 14);
+        ctx.fillText(suit ?? 'none', left + 6, 14);
+        const draw = (options) => drawTopDownCat(ctx, { ...shared, x, index: 0, ...options });
+        const rowY = (row) => PORTRAIT_FURS.length * PORTRAIT_H + (row + 0.5) * CELL_H;
         // 原尺寸（領隊＋跟隨）
-        const y0 = FURS.length * CELL + CELL / 2;
-        drawTopDownCat(ctx, { x: col * CELL + 40, y: y0, scale: GAME_PLAYER.leadScale, furId: undefined, suit, elapsedMs: 0, index: 0, dark, reducedMotion: true, hurt: false, hurtRim: 0 });
-        drawTopDownCat(ctx, { x: col * CELL + 85, y: y0 + 10, scale: GAME_PLAYER.optionScale, furId: 'fur-orange', suit, elapsedMs: 0, index: 1, dark, reducedMotion: true, hurt: false, hurtRim: 0 });
+        draw({ x: x - CELL_W / 6, y: rowY(0), furId: GAME_DEFAULT_FURS[0] });
+        draw({ x: x + CELL_W / 6, y: rowY(0) + 10, furId: GAME_DEFAULT_FURS[1], index: 1 });
         // 受傷剛開始
-        drawTopDownCat(ctx, { x: col * CELL + CELL / 2, y: (FURS.length + 1) * CELL + CELL / 2, scale: GAME_PLAYER.leadScale * 1.4, furId: undefined, suit, elapsedMs: 0, index: 0, dark, reducedMotion: true, hurt: true, hurtRim: 0.8 });
+        draw({ y: rowY(1), zoom: 1.4, furId: GAME_DEFAULT_FURS[0], hurt: true, hurtRim: 0.8 });
+        // 原尺寸，一組使用同樣毛色，大小與標記可以直接比。
+        ctx.fillText('領隊＋兩隻子機', left + 6, rowY(2) - CELL_H / 2 + 14);
+        for (const index of [0, 1, 2]) {
+          draw({ x: left + (index + 0.5) * CELL_W / 3, y: rowY(2), furId: GAME_DEFAULT_FURS[0], index });
+        }
+        ctx.fillText('翻滾中點', left + 6, rowY(3) - CELL_H / 2 + 14);
+        draw({ y: rowY(3), furId: GAME_DEFAULT_FURS[0], rollMs: midRollMs, reducedMotion: false });
       });
       document.title = 'ready';
     </script>

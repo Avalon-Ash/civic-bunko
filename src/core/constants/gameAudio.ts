@@ -130,6 +130,7 @@ export const GAME_SFX = {
     cooldownMs: 0,
     dense: false,
   },
+  roll: { tones: [tone('triangle', 560, 0.12, 0.014, 0, 230)], cooldownMs: 0, dense: false },
   hit: { tones: [tone('triangle', 260, 0.13, 0.026, 0, 160)], cooldownMs: 0, dense: false },
   summon: {
     tones: [tone('sine', noteHz('G5'), 0.11, 0.02), tone('sine', noteHz('A5'), 0.11, 0.02, 0.1)],

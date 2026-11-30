@@ -385,6 +385,36 @@ export function renderGameCanvas(
     }
   }
 
+  // 貓與翻滾護邊畫在王和彈幕後面，與自己的地面標記一起讀。
+  const isHurt = state.player.invulnMs > 0;
+  const hurtElapsed = GAME_PLAYER.invulnMs - state.player.invulnMs;
+  const hurtRim = isHurt ? Math.max(0, 1 - hurtElapsed / GAME_JUICE.hurtRimMs) : 0;
+  const rollMs = state.player.rollMs || state.player.celebrationRollMs;
+  for (let i = squad.length - 1; i >= 0; i -= 1) {
+    const pos = squad[i];
+    if (!pos) continue;
+    drawTopDownCat(ctx, {
+      ...pos,
+      furId: baseFurs[i],
+      suit: state.player.suit,
+      elapsedMs: state.elapsedMs,
+      index: i,
+      rollMs,
+      dark,
+      reducedMotion,
+      hurt: isHurt,
+      hurtRim,
+    });
+  }
+
+  // 開火的小閃光（貓頭上方、子彈出口）
+  if (state.player.muzzleMs > 0 && state.phase === 'playing') {
+    const k = state.player.muzzleMs / GAME_JUICE.muzzleMs;
+    for (const pos of squad) {
+      drawImpactStar(ctx, pos.x, pos.y - 24, 4 + k * 5, GAME_EFFECT_COLORS.muzzle);
+    }
+  }
+
   for (const b of state.bullets) {
     drawProjectile(ctx, b);
   }
@@ -477,37 +507,6 @@ export function renderGameCanvas(
   // 套裝膠囊與知識卷軸畫在粒子上層
   for (const p of state.pickups) {
     drawCachedPickup(ctx, cache, p, state.elapsedMs, dpr);
-  }
-
-  // 1..5 隻頂視動作小貓小隊
-  const isHurt = state.player.invulnMs > 0;
-  // 受傷剛開始那一下的護邊（無敵剛給滿時最亮）
-  const hurtElapsed = GAME_PLAYER.invulnMs - state.player.invulnMs;
-  const hurtRim = isHurt ? Math.max(0, 1 - hurtElapsed / GAME_JUICE.hurtRimMs) : 0;
-  for (let i = squad.length - 1; i >= 0; i -= 1) {
-    const pos = squad[i];
-    if (!pos) continue;
-    drawTopDownCat(ctx, {
-      x: pos.x,
-      y: pos.y,
-      scale: i === 0 ? GAME_PLAYER.leadScale : GAME_PLAYER.optionScale,
-      furId: baseFurs[i],
-      suit: state.player.suit,
-      elapsedMs: state.elapsedMs,
-      index: i,
-      dark,
-      reducedMotion,
-      hurt: isHurt && i === 0,
-      hurtRim: i === 0 ? hurtRim : 0,
-    });
-  }
-
-  // 開火的小閃光（貓頭上方、子彈出口）
-  if (state.player.muzzleMs > 0 && state.phase === 'playing') {
-    const k = state.player.muzzleMs / GAME_JUICE.muzzleMs;
-    for (const pos of squad) {
-      drawImpactStar(ctx, pos.x, pos.y - 24, 4 + k * 5, GAME_EFFECT_COLORS.muzzle);
-    }
   }
 
   // 套裝名稱標籤畫在小貓上層

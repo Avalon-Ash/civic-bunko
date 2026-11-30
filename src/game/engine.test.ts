@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GAME_JUICE, GAME_LIMITS, GAME_PLAYER, GAME_VIEW } from '../core/constants/game';
+import { GAME_BASIC_WEAPON, GAME_JUICE, GAME_LIMITS, GAME_PACING, GAME_PLAYER, GAME_ROLL, GAME_SUITS, GAME_VIEW } from '../core/constants/game';
 import { buildGameStage } from './cardStage';
 import {
+  canControlGame,
   claimFragmentAndContinue,
   completeVictoryReview,
   createGameState,
@@ -71,6 +72,104 @@ test('starts uncostumed with 1 cat and switches squad costume & upgrades on caps
   state = { ...state, player: { ...state.player, fireCooldownMs: 0 } };
   state = stepGame(state, {}, 16, () => 0.5);
   assert.ok(state.bullets.some((b) => b.kind === 'axe'));
+});
+
+function advanceBattle(state: GameState, ms: number): GameState {
+  for (let remaining = ms; remaining > 0; remaining -= GAME_PACING.maxDtMs) {
+    state = stepGame(state, {}, Math.min(remaining, GAME_PACING.maxDtMs), () => 0.5);
+  }
+  return state;
+}
+
+test('roll protects the leader from shots until the dodge ends', () => {
+  const playing = startGame(createGameState(makeTwoWaveStage()));
+  const { x, y } = playing.player;
+  const threatened: GameState = {
+    ...playing,
+    enemyShots: [{ id: 950, x, y, vx: 0, vy: 0, radius: GAME_PLAYER.radius }],
+  };
+
+  const rolling = stepGame(threatened, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+  assert.equal(rolling.player.rollMs, GAME_ROLL.sequenceMs);
+  assert.equal(rolling.stats.hitsTaken, 0);
+  assert.ok(rolling.events.includes('roll'));
+  assert.equal(rolling.enemyShots.length, 1);
+  assert.deepEqual([rolling.player.x, rolling.player.y], [x, y]);
+
+  const almostDone = advanceBattle(rolling, GAME_ROLL.durationMs - 1);
+  assert.equal(almostDone.stats.hitsTaken, 0);
+  const finished = advanceBattle(almostDone, 1);
+  assert.equal(finished.player.rollMs, GAME_ROLL.followThroughMs);
+  assert.equal(finished.stats.hitsTaken, 1);
+});
+
+test('roll requests during cooldown are dropped and a fresh request works after cooldown', () => {
+  const playing = startGame(createGameState(makeTwoWaveStage()));
+  const rolling = stepGame(playing, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+  const cooling = advanceBattle(rolling, GAME_ROLL.sequenceMs);
+  assert.equal(cooling.player.rollMs, 0);
+  assert.equal(cooling.player.rollCooldownMs, GAME_ROLL.cooldownMs);
+
+  const ignored = stepGame(cooling, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+  assert.equal(ignored.player.rollMs, 0);
+  assert.ok(!ignored.events.includes('roll'));
+  const ready = advanceBattle(ignored, ignored.player.rollCooldownMs);
+  assert.equal(ready.player.rollMs, 0);
+  assert.equal(ready.player.rollCooldownMs, 0);
+  const nextRoll = stepGame(ready, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+  assert.equal(nextRoll.player.rollMs, GAME_ROLL.sequenceMs);
+  assert.ok(nextRoll.events.includes('roll'));
+});
+
+test('roll input is rejected during pause, fragment reading and victory phases', () => {
+  const playing = startGame(createGameState(makeTwoWaveStage()));
+  assert.equal(canControlGame(playing.phase), true);
+  // 暫停是 UI 的閘門，與波間閱讀、過關等引擎階段一併檢查。
+  assert.equal(canControlGame(playing.phase, true), false);
+  for (const phase of ['intro', 'fragment', 'boss_clear', 'victory_review', 'victory_done'] as const) {
+    const state = { ...playing, phase };
+    const next = stepGame(state, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+    assert.equal(next.phase, phase);
+    assert.equal(next.player.rollMs, 0);
+    assert.equal(next.player.rollCooldownMs, 0);
+    assert.ok(!next.events.includes('roll'));
+  }
+});
+
+test('suit change and level-up start a squad celebration without granting a dodge', () => {
+  const playing = startGame(createGameState(makeTwoWaveStage()));
+  const suit = GAME_SUITS[0]!.id;
+  const pickup: GameState['pickups'][number] = {
+    id: 951, kind: 'suit', suit, x: playing.player.x, y: playing.player.y, vy: 0, ageMs: 0,
+  };
+  const collect = (state: GameState) =>
+    stepGame({ ...state, pickups: [pickup] }, {}, GAME_PACING.maxDtMs, () => 0.5);
+  const changed = collect({ ...playing, player: { ...playing.player, catCount: GAME_PLAYER.maxCats } });
+  assert.equal(changed.player.suit, suit);
+  assert.equal(getSquadPositions(changed).length, GAME_PLAYER.maxCats);
+  assert.equal(changed.player.celebrationRollMs, GAME_ROLL.sequenceMs);
+  assert.equal(changed.player.rollMs, 0);
+  assert.equal(changed.player.invulnMs, 0);
+  assert.equal(changed.player.rollCooldownMs, 0);
+  assert.equal(advanceBattle(changed, GAME_ROLL.sequenceMs).player.celebrationRollMs, 0);
+  const exposed = stepGame({
+    ...changed,
+    enemyShots: [{ id: 952, x: pickup.x, y: pickup.y, vx: 0, vy: 0, radius: GAME_PLAYER.radius }],
+  }, {}, GAME_PACING.maxDtMs, () => 0.5);
+  assert.equal(exposed.stats.hitsTaken, 1);
+
+  const upgraded = collect(changed);
+  assert.equal(upgraded.player.weaponLevel, changed.player.weaponLevel + 1);
+  assert.equal(upgraded.player.celebrationRollMs, GAME_ROLL.sequenceMs);
+  const maxed = { ...upgraded, player: { ...upgraded.player, weaponLevel: GAME_BASIC_WEAPON.maxLevel, celebrationRollMs: 0 } };
+  assert.equal(collect(maxed).player.celebrationRollMs, 0);
+
+  const dodging = stepGame(changed, { roll: true }, GAME_PACING.maxDtMs, () => 0.5);
+  assert.equal(dodging.player.celebrationRollMs, 0);
+  const collectedDuringDodge = collect(dodging);
+  const dodgeDone = advanceBattle(collectedDuringDodge, collectedDuringDodge.player.rollMs);
+  assert.equal(dodgeDone.player.rollMs, 0);
+  assert.equal(dodgeDone.player.celebrationRollMs, GAME_ROLL.sequenceMs);
 });
 
 test('defeating wave elite drops scroll, recovers fragment, and recruits option cats up to 5', () => {

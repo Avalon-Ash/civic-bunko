@@ -27,9 +27,26 @@ export const GAME_PLAYER = {
   touchLiftY: 44,
   keySpeed: 295,
   /** 頂視小貓在邏輯座標裡的繪製縮放比例（1＝約 56px 寬，占場寬約 16%） */
-  leadScale: 1,
-  /** 跟隨小貓畫多大（只影響畫面；盲評 GA2：原尺寸太小、細部縮成點） */
-  optionScale: 0.95,
+  leadScale: 1.08,
+  /** 保留跟隨貓的套裝細節，以略放大領隊拉開尺寸差 */
+  optionScale: 0.91,
+} as const;
+
+const ROLL_DURATION_MS = 360;
+const ROLL_STAGGER_MS = 18;
+const ROLL_FOLLOW_THROUGH_MS = ROLL_STAGGER_MS * (GAME_PLAYER.maxCats - 1);
+
+export const GAME_ROLL = {
+  durationMs: ROLL_DURATION_MS,
+  staggerMs: ROLL_STAGGER_MS,
+  followThroughMs: ROLL_FOLLOW_THROUGH_MS,
+  sequenceMs: ROLL_DURATION_MS + ROLL_FOLLOW_THROUGH_MS,
+  cooldownMs: 800,
+  key: 'x',
+  tapMaxMs: 220,
+  doubleTapMs: 280,
+  tapSlopPx: 9,
+  doubleTapSlopPx: 34,
 } as const;
 
 export interface GameBiomePalette {
@@ -292,6 +309,7 @@ export interface GameFurPalette {
   fur: string;
   patch: string;
   ear: string;
+  lightFaceInk?: boolean;
 }
 
 /** 對照 src/theme.css 的小貓毛色，供 Canvas 頂視小貓使用 */
@@ -299,12 +317,12 @@ export const GAME_FUR_PALETTES: Readonly<Record<string, GameFurPalette>> = {
   default: { fur: '#fffdf9', patch: '#c9ad94', ear: '#f3c3c4' },
   'fur-orange': { fur: '#ffe2bf', patch: '#ef9f55', ear: '#f3c3c4' },
   'fur-gray': { fur: '#eceae8', patch: '#9d9894', ear: '#f3c3c4' },
-  'fur-black': { fur: '#4b4249', patch: '#2e282d', ear: '#a96a7b' },
+  'fur-black': { fur: '#4b4249', patch: '#2e282d', ear: '#a96a7b', lightFaceInk: true },
   'fur-gold': { fur: '#ffe993', patch: '#f0b93c', ear: '#f3c3c4' },
   'fur-milktea': { fur: '#ebd7c1', patch: '#bc926b', ear: '#f3c3c4' },
   'fur-tabby': { fur: '#dfa973', patch: '#7d4c28', ear: '#f3c3c4' },
   'fur-silver': { fur: '#d7dde3', patch: '#555f6b', ear: '#f3c3c4' },
-  'fur-tuxedo': { fur: '#4b4249', patch: '#fffdf9', ear: '#a96a7b' },
+  'fur-tuxedo': { fur: '#4b4249', patch: '#fffdf9', ear: '#a96a7b', lightFaceInk: true },
   'fur-calico': { fur: '#fffdf9', patch: '#ef9f55', ear: '#f3c3c4' },
   'fur-siamese': { fur: '#f7ebd7', patch: '#6b4b3a', ear: '#c8968f' },
 };
@@ -390,6 +408,31 @@ export const GAME_CAT_ART = {
   hurtRim: '#fff3d6',
   hurtRimWidth: 6,
   sweat: '#8ad4ff',
+  /** 領隊前方兩側的實心翼標，避開隊員臉與套裝紋樣 */
+  leaderMark: {
+    x: 25,
+    y: -23,
+    wing: [[-5, -2], [1, -4], [6, 1], [1, 1], [-4, 4]] as const,
+    light: '#e9d5b5',
+    dark: '#cbb79d',
+  },
+  face: {
+    opening: { y: -5.5, rx: 13.8, ry: 10.4 },
+    glance: { periodMs: 4880, windowMs: 900, staggerMs: 947, offsetX: 8, minWidth: 0.46, maxWidth: 0.74, threshold: 0.35 },
+    eye: { x: 5.2, y: -2.6, r: 1.65, shineR: 0.63, shineOffset: 0.47 },
+    cheek: { x: 8.8, y: 1.1, rx: 2.7, ry: 1.65 },
+    mouth: { halfWidth: 3.6, y: 1.3, depth: 3.1, lineWidth: 1.45 },
+    inkOnDark: '#f7e6d5',
+  },
+  roll: {
+    minWidth: 0.52,
+    tiltRad: 0.35,
+    liftPx: 6,
+    swayPx: 5,
+    flashMs: 110,
+    flashWidth: 2.2,
+    flashColor: '#f5ebd5',
+  },
 } as const;
 
 /**

@@ -5,19 +5,24 @@ import {
   GAME_CAT_ART as A,
   GAME_FUR_PALETTES,
   GAME_LINE_COLOR as LINE,
+  GAME_PLAYER,
+  GAME_ROLL,
   GAME_SUIT_BACK,
 } from "../../core/constants/game";
 import type { GameSuitId } from "../../core/types";
+import { isSquadLeader } from "../../game/engine";
 
 export interface TopDownCatOptions {
   x: number;
   y: number;
-  scale: number;
+  /** 看圖頁可放大，戰場採用隊形的原尺寸 */
+  zoom?: number;
   furId: string | undefined;
   suit: GameSuitId | null;
   elapsedMs: number;
   /** 隊伍裡第幾隻（步態錯開） */
   index: number;
+  rollMs?: number;
   dark: boolean;
   reducedMotion: boolean;
   /** 受傷無敵中（只有領隊畫汗滴與護邊；貓本體一律不透明） */
@@ -86,6 +91,70 @@ function earPath(side: number, inner: Pt, tip: Pt, outer: Pt): Path2D {
 
 const HEAD = ellipsePath(A.head.x, A.head.y, A.head.rx, A.head.ry);
 const BODY = ellipsePath(A.body.x, A.body.y, A.body.rx, A.body.ry);
+const FACE_OPENING = ellipsePath(0, 0, A.face.opening.rx, A.face.opening.ry);
+
+function drawLeaderMark(ctx: CanvasRenderingContext2D, dark: boolean): void {
+  const mark = A.leaderMark;
+  const [first, ...rest] = mark.wing;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * (mark.x + first[0]), mark.y + first[1]);
+    for (const [x, y] of rest) ctx.lineTo(side * (mark.x + x), mark.y + y);
+    ctx.closePath();
+    ctx.fillStyle = dark ? mark.dark : mark.light;
+    ctx.fill();
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = A.lineInner;
+    ctx.stroke();
+  }
+}
+
+/** 全隊共用時鐘，延遲依隊列計算。回傳這隻貓在翻滾裡經過的時間。 */
+function catRollElapsed(rollMs: number, index: number): number {
+  return GAME_ROLL.sequenceMs - rollMs - index * GAME_ROLL.staggerMs;
+}
+
+function drawFace(
+  ctx: CanvasRenderingContext2D,
+  pal: (typeof GAME_FUR_PALETTES)[string],
+  suited: boolean,
+  width: number,
+  offsetX: number,
+): void {
+  const { opening, eye, cheek, mouth, inkOnDark } = A.face;
+  ctx.save();
+  ctx.clip(HEAD);
+  ctx.translate(offsetX, opening.y);
+  ctx.scale(width, 1);
+  const ink = pal.lightFaceInk ? inkOnDark : LINE;
+
+  if (suited) {
+    ctx.fillStyle = pal.fur;
+    ctx.fill(FACE_OPENING);
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = A.lineInner;
+    ctx.stroke(FACE_OPENING);
+  }
+
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = pal.ear;
+    ctx.fill(ellipsePath(side * cheek.x, cheek.y, cheek.rx, cheek.ry));
+    ctx.fillStyle = ink;
+    ctx.fill(ellipsePath(side * eye.x, eye.y, eye.r, eye.r));
+    if (!pal.lightFaceInk) {
+      ctx.fillStyle = A.highlight;
+      ctx.fill(ellipsePath(side * eye.x - eye.shineOffset, eye.y - eye.shineOffset, eye.shineR, eye.shineR));
+    }
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = mouth.lineWidth;
+  ctx.beginPath();
+  ctx.moveTo(-mouth.halfWidth, mouth.y);
+  ctx.quadraticCurveTo(-mouth.halfWidth / 2, mouth.y + mouth.depth, 0, mouth.y);
+  ctx.quadraticCurveTo(mouth.halfWidth / 2, mouth.y + mouth.depth, mouth.halfWidth, mouth.y);
+  ctx.stroke();
+  ctx.restore();
+}
 
 export function drawTopDownCat(
   ctx: CanvasRenderingContext2D,
@@ -98,6 +167,20 @@ export function drawTopDownCat(
   const sc = suit ? GAME_SUIT_BACK[suit] : null;
   const main = sc ? sc.main : pal.fur;
   const shade = sc ? sc.shade : pal.patch;
+  const isLeader = isSquadLeader(o.index);
+  const scale = (isLeader ? GAME_PLAYER.leadScale : GAME_PLAYER.optionScale) * (o.zoom ?? 1);
+  const rollElapsed = catRollElapsed(o.rollMs ?? 0, o.index);
+  const rolling = rollElapsed >= 0 && rollElapsed < GAME_ROLL.durationMs;
+  const rollsVisibly = rolling && !o.reducedMotion;
+  const rollProgress = rollElapsed / GAME_ROLL.durationMs;
+  const rollAngle = rollProgress * Math.PI * 2;
+  const faceProjection = rollsVisibly ? Math.cos(rollAngle) : 1;
+
+  const glance = A.face.glance;
+  const glanceTime = (o.elapsedMs + o.index * glance.staggerMs) % glance.periodMs;
+  const glanceAmount = !rolling && !o.reducedMotion && glanceTime < glance.windowMs
+    ? Math.sin((glanceTime / glance.windowMs) * Math.PI)
+    : 0;
 
   // 步態：後腳交替、尾尖左右、身體上下，每隻錯開一點
   const t = o.elapsedMs + o.index * A.gait.staggerMs;
@@ -113,7 +196,7 @@ export function drawTopDownCat(
 
   ctx.save();
   ctx.translate(o.x, o.y);
-  ctx.scale(o.scale, o.scale);
+  ctx.scale(scale, scale);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -130,11 +213,29 @@ export function drawTopDownCat(
     Math.PI * 2,
   );
   ctx.fill();
+  if (isLeader) drawLeaderMark(ctx, o.dark);
 
   ctx.translate(0, bob);
+  if (rollsVisibly) {
+    const sway = Math.sin(rollAngle);
+    ctx.translate(sway * A.roll.swayPx, -Math.sin(rollProgress * Math.PI) * A.roll.liftPx);
+    ctx.rotate(sway * A.roll.tiltRad);
+    ctx.scale(Math.max(A.roll.minWidth, Math.abs(faceProjection)), 1);
+  }
+
+  const flash = o.reducedMotion && rolling ? Math.max(0, 1 - rollElapsed / A.roll.flashMs) : 0;
+  if (flash > 0) {
+    ctx.save();
+    ctx.globalAlpha = flash;
+    ctx.strokeStyle = A.roll.flashColor;
+    ctx.lineWidth = A.lineOuter + A.roll.flashWidth * 2;
+    ctx.stroke(HEAD);
+    ctx.stroke(BODY);
+    ctx.restore();
+  }
 
   // 受傷：頭身外一圈奶油色護邊，一開始最亮、很快淡掉
-  if (o.hurtRim > 0) {
+  if (isLeader && o.hurtRim > 0) {
     ctx.save();
     ctx.globalAlpha = o.hurtRim;
     ctx.strokeStyle = A.hurtRim;
@@ -194,6 +295,14 @@ export function drawTopDownCat(
     ctx.stroke();
 
     drawHeadTop(ctx, suit, sc, o.dark);
+    if (rimPass) return;
+    if (faceProjection < -glance.threshold) {
+      drawFace(ctx, pal, sc !== null, Math.max(glance.minWidth, -faceProjection), 0);
+    } else if (glanceAmount >= glance.threshold) {
+      const width = glance.maxWidth * glanceAmount;
+      const side = o.index % 2 === 0 ? 1 : -1;
+      drawFace(ctx, pal, sc !== null, width, side * glance.offsetX);
+    }
   };
 
   if (o.dark) {
@@ -203,7 +312,7 @@ export function drawTopDownCat(
   }
   figure();
 
-  if (o.hurt) {
+  if (isLeader && o.hurt) {
     ctx.fillStyle = A.sweat;
     ctx.strokeStyle = LINE;
     ctx.lineWidth = 1.6;

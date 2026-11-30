@@ -7,6 +7,7 @@ import {
   GAME_LIMITS,
   GAME_PACING,
   GAME_PLAYER,
+  GAME_ROLL,
   GAME_SUITS,
   GAME_SUIT_MAP,
   GAME_VIEW,
@@ -109,7 +110,7 @@ export interface GameScreenFlash {
 /**
  * 遊戲裡會出聲的事件（引擎只發資料，怎麼響在 src/ui/game/gameAudio.ts、音色在 GAME_SFX）。
  * shoot 開火、impact 打中沒打死、pop 打爆小怪或隊長、powerup 換套裝、levelup 同套升級、
- * hit 自己被打、summon 小貓入隊、bossIn 王出場、boss 王倒下、clear 收下最後卷軸、fragment 收下一般卷軸、meow 開打
+ * roll 閃避、hit 自己被打、summon 小貓入隊、bossIn 王出場、boss 王倒下、clear 收下最後卷軸、fragment 收下一般卷軸、meow 開打
  */
 export type GameSfxEvent =
   | 'shoot'
@@ -117,6 +118,7 @@ export type GameSfxEvent =
   | 'pop'
   | 'powerup'
   | 'levelup'
+  | 'roll'
   | 'hit'
   | 'summon'
   | 'bossIn'
@@ -132,6 +134,8 @@ export interface GameInput {
   /** 鍵盤方向輸入（-1..1） */
   moveX?: number;
   moveY?: number;
+  /** 單次閃避請求 */
+  roll?: boolean;
 }
 
 export interface GameState {
@@ -154,6 +158,10 @@ export interface GameState {
     weaponLevel: 1 | 2 | 3;
     catCount: number;
     invulnMs: number;
+    /** 含子機依序收尾的全隊翻滾剩餘時間 */
+    rollMs: number;
+    rollCooldownMs: number;
+    celebrationRollMs: number;
     fireCooldownMs: number;
     /** 剛開火的小閃光剩幾毫秒 */
     muzzleMs: number;
@@ -224,6 +232,9 @@ export function createGameState(stage: GameStage): GameState {
       weaponLevel: 1,
       catCount: 1,
       invulnMs: 0,
+      rollMs: 0,
+      rollCooldownMs: 0,
+      celebrationRollMs: 0,
       fireCooldownMs: 0,
       muzzleMs: 0,
       trail: [{ x: GAME_PLAYER.startX, y: GAME_PLAYER.startY }],
@@ -266,6 +277,14 @@ export function startGame(state: GameState): GameState {
     },
     events: ['meow'],
   };
+}
+
+export function canControlGame(phase: GamePhase, paused = false): boolean {
+  return phase === 'playing' && !paused;
+}
+
+export function isSquadLeader(index: number): boolean {
+  return index === 0;
 }
 
 /** 計算隊伍裡 1..N 隻小貓的位置：子機沿領隊軌跡跟隨，靜止時維持柔和 V 字隊形避免重疊。 */
@@ -364,7 +383,7 @@ function fireSquadWeapons(state: GameState): void {
     const pos = positions[idx];
     if (!pos) continue;
     // 子機威力微調避免 5 隻瞬間秒王失去讀卡節奏，同時保留明顯變強爽感
-    const dmg = idx === 0 ? scaleDmg : scaleDmg * 0.72;
+    const dmg = isSquadLeader(idx) ? scaleDmg : scaleDmg * 0.72;
     const bx = pos.x;
     const by = pos.y - 16;
 
@@ -737,8 +756,9 @@ function advanceParticles(particles: GameParticle[], dt: number, dtSec: number):
 
 function applySuitPickup(state: GameState, suit: GameSuitId): void {
   const spec = GAME_SUIT_MAP[suit];
+  const changed = state.player.suit !== suit;
   let leveled = false;
-  if (state.player.suit === suit) {
+  if (!changed) {
     const nextLvl = Math.min(GAME_BASIC_WEAPON.maxLevel, state.player.weaponLevel + 1) as 1 | 2 | 3;
     leveled = nextLvl > state.player.weaponLevel;
     state.player.weaponLevel = nextLvl;
@@ -755,7 +775,12 @@ function applySuitPickup(state: GameState, suit: GameSuitId): void {
       ttlMs: GAME_PACING.bannerDurationMs,
     };
   }
+  if (changed || leveled) state.player.celebrationRollMs = GAME_ROLL.sequenceMs;
   state.events.push(leveled ? 'levelup' : 'powerup');
+}
+
+function isPlayerInvulnerable(player: GameState['player']): boolean {
+  return player.invulnMs > 0 || player.rollMs > GAME_ROLL.followThroughMs;
 }
 
 function stepPlayerControl(state: GameState, input: GameInput, dtSec: number): void {
@@ -996,7 +1021,7 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
     s.x += s.vx * dtSec;
     s.y += s.vy * dtSec;
     if (s.y > GAME_VIEW.height + 24 || s.x < -24 || s.x > GAME_VIEW.width + 24) continue;
-    if (state.player.invulnMs <= 0 && Math.hypot(s.x - state.player.x, s.y - state.player.y) <= s.radius + playerHitRadius) {
+    if (!isPlayerInvulnerable(state.player) && Math.hypot(s.x - state.player.x, s.y - state.player.y) <= s.radius + playerHitRadius) {
       applyPlayerHit(state, rng, '哎呀！');
       continue;
     }
@@ -1004,7 +1029,7 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
   }
   state.enemyShots = keptShots;
 
-  if (state.player.invulnMs <= 0) {
+  if (!isPlayerInvulnerable(state.player)) {
     for (const e of state.enemies) {
       if (Math.hypot(e.x - state.player.x, e.y - state.player.y) <= e.radius + playerHitRadius) {
         applyPlayerHit(state, rng, '撞到啦！');
@@ -1054,7 +1079,7 @@ export function stepGame(
   dtMs: number,
   rng: () => number = Math.random,
 ): GameState {
-  if (prevState.phase !== 'playing') {
+  if (!canControlGame(prevState.phase)) {
     return prevState.events.length === 0 ? prevState : { ...prevState, events: [] };
   }
 
@@ -1088,6 +1113,10 @@ export function stepGame(
     player: {
       ...prevState.player,
       invulnMs: Math.max(0, prevState.player.invulnMs - dt),
+      rollMs: Math.max(0, prevState.player.rollMs - dt),
+      rollCooldownMs: Math.max(0, prevState.player.rollCooldownMs - dt),
+      // 撿到膠囊時，慶祝接在閃避收尾之後，避免蓋掉正在翻滾的動作。
+      celebrationRollMs: Math.max(0, prevState.player.celebrationRollMs - (prevState.player.rollMs > 0 ? 0 : dt)),
       fireCooldownMs: Math.max(0, prevState.player.fireCooldownMs - dt),
       muzzleMs: Math.max(0, prevState.player.muzzleMs - dt),
       trail: [...prevState.player.trail],
@@ -1105,6 +1134,13 @@ export function stepGame(
     stats: { ...prevState.stats },
   };
 
+  if (input.roll && state.player.rollCooldownMs === 0) {
+    state.player.rollMs = GAME_ROLL.sequenceMs;
+    state.player.rollCooldownMs = GAME_ROLL.sequenceMs + GAME_ROLL.cooldownMs;
+    // 手動閃避接管正在播的慶祝，避免閃完再從中間接回舊動作。
+    state.player.celebrationRollMs = 0;
+    state.events.push('roll');
+  }
   stepPlayerControl(state, input, dtSec);
 
   const wave = currentWave(state);
@@ -1132,6 +1168,8 @@ export function stepGame(
   state.particles = advanceParticles(state.particles, dt, dtSec);
 
   if (grabbedScroll) {
+    state.player.rollMs = 0;
+    state.player.celebrationRollMs = 0;
     if (!state.recoveredWaves.includes(wave.index)) {
       state.recoveredWaves = [...state.recoveredWaves, wave.index];
     }

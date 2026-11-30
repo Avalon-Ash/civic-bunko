@@ -1,6 +1,6 @@
 // 遊戲各步驟覆蓋層：開場說明、暫停、波間碎片閱讀、史萊姆王擊破過場、完整圖卡閱讀確認閘門（victory_review -> victory_done）。
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GAME_LIMITS, GAME_PLAYER } from '../../core/constants/game';
+import { GAME_LIMITS, GAME_PLAYER, GAME_ROLL } from '../../core/constants/game';
 import type { GamePhase, GameStage, GameWaveBlueprint, LawRef, Outfit } from '../../core/types';
 import type { CardView } from '../../selectors/cards';
 import { CardLawChips } from '../components/cards/CardLawChips';
@@ -47,7 +47,7 @@ export function IntroOverlay({
         <p className="cb-game-hook">{hook}</p>
         <ul className="cb-game-rules">
           <li>
-            單指滑動閃避、全隊自動開火；打敗 <strong>{totalWaves}</strong> 波史萊姆奪回全部重點
+            單指滑動移動、全隊自動開火。雙擊戰場或按 <kbd>{GAME_ROLL.key.toUpperCase()}</kbd> 翻滾閃避
           </li>
           <li>
             撿到 <strong>套裝膠囊</strong> 全員換裝變射擊流派，重複撿起火力升級

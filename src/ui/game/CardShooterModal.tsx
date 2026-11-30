@@ -1,5 +1,5 @@
 // 貓咪史萊姆奪回戰整合殼：管理遊戲階段生命週期、按需 RAF 迴圈、鍵盤／多指觸控、焦點鎖定與顯式資源回收。
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { dispatch } from '../../core/commands';
 import {
@@ -7,6 +7,7 @@ import {
   GAME_DEFAULT_FURS,
   GAME_PACING,
   GAME_PLAYER,
+  GAME_ROLL,
   GAME_SUIT_MAP,
   GAME_VIEW,
 } from '../../core/constants/game';
@@ -15,6 +16,7 @@ import type { World } from '../../core/world';
 import { formatLawRef } from '../../data/laws';
 import { buildGameStage } from '../../game/cardStage';
 import {
+  canControlGame,
   claimFragmentAndContinue,
   completeVictoryReview,
   createGameState,
@@ -179,7 +181,9 @@ function CardShooterSession({
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
   const assetCacheRef = useRef<GameAssetCache | null>(null);
   const pointerTargetRef = useRef<{ x: number; y: number } | null>(null);
-  const activePointerIdRef = useRef<number | null>(null);
+  const pointerRef = useRef<{ id: number; x: number; y: number; at: number; dragging: boolean; tapCanceled: boolean } | null>(null);
+  const lastTapRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const rollRequestedRef = useRef(false);
   const keysRef = useRef<Set<string>>(new Set());
   const darkThemeRef = useRef(readDarkTheme());
   const reducedMotionRef = useRef(readReducedMotion());
@@ -187,7 +191,9 @@ function CardShooterSession({
   const clearInputs = useCallback(() => {
     keysRef.current.clear();
     pointerTargetRef.current = null;
-    activePointerIdRef.current = null;
+    pointerRef.current = null;
+    lastTapRef.current = null;
+    rollRequestedRef.current = false;
   }, []);
 
   const syncUiFromState = useCallback((next: GameState) => {
@@ -329,10 +335,16 @@ function CardShooterSession({
         return;
       }
 
-      const activePlaying = stateRef.current.phase === 'playing' && !pausedRef.current;
+      const activePlaying = canControlGame(stateRef.current.phase, pausedRef.current);
       if (e.key === ' ' && stateRef.current.phase === 'playing' && !isInteractiveTarget(e.target)) {
         e.preventDefault();
+        clearInputs();
         setPaused((p) => !p);
+        return;
+      }
+      if (activePlaying && e.key.toLowerCase() === GAME_ROLL.key && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        if (!e.repeat) rollRequestedRef.current = true;
         return;
       }
       if (activePlaying && MOVEMENT_KEYS.has(e.key)) {
@@ -424,7 +436,7 @@ function CardShooterSession({
       if (document.visibilityState === 'visible' && !pausedRef.current) {
         const cur = stateRef.current;
         let next = cur;
-        if (cur.phase === 'playing') {
+        if (canControlGame(cur.phase)) {
           const keys = keysRef.current;
           const moveX = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
           const moveY = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
@@ -433,7 +445,10 @@ function CardShooterSession({
             targetY: pointerTargetRef.current?.y ?? null,
             moveX,
             moveY,
+            roll: rollRequestedRef.current,
           };
+          // 停頓與零時間畫格不會讀取輸入，等到下一個模擬步才消耗請求。
+          if (dt > 0 && cur.hitstopMs <= 0) rollRequestedRef.current = false;
           next = stepGame(cur, input, dt);
           flushEvents(next.events);
         } else if (cur.phase === 'boss_clear') {
@@ -479,10 +494,29 @@ function CardShooterSession({
     pointerTargetRef.current = { x: lx, y: ly };
   };
 
-  const releasePointerIfActive = (pointerId: number) => {
-    if (activePointerIdRef.current !== pointerId) return;
-    activePointerIdRef.current = null;
+  const finishPointer = (e: PointerEvent<HTMLDivElement>, canceled: boolean) => {
+    const pointer = pointerRef.current;
+    if (pointer?.id !== e.pointerId) return;
+    pointerRef.current = null;
     pointerTargetRef.current = null;
+    const { clientX: x, clientY: y, timeStamp: at } = e;
+    if (
+      canceled || pointer.dragging || pointer.tapCanceled ||
+      !canControlGame(stateRef.current.phase, pausedRef.current) ||
+      at - pointer.at > GAME_ROLL.tapMaxMs ||
+      Math.hypot(x - pointer.x, y - pointer.y) > GAME_ROLL.tapSlopPx
+    ) {
+      lastTapRef.current = null;
+      return;
+    }
+
+    const last = lastTapRef.current;
+    if (last && at - last.at <= GAME_ROLL.doubleTapMs && Math.hypot(x - last.x, y - last.y) <= GAME_ROLL.doubleTapSlopPx) {
+      lastTapRef.current = null;
+      rollRequestedRef.current = true;
+    } else {
+      lastTapRef.current = { x, y, at };
+    }
   };
 
   const handleStart = () => {
@@ -539,24 +573,33 @@ function CardShooterSession({
           ref={stageBoxRef}
           className="cb-game-stage"
           onPointerDown={(e) => {
-            if (hud.phase !== 'playing' || paused) return;
-            if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) return;
+            if (!canControlGame(stateRef.current.phase, pausedRef.current) || isInteractiveTarget(e.target) || e.button !== 0) return;
+            if (!e.isPrimary || pointerRef.current) {
+              if (pointerRef.current) pointerRef.current.tapCanceled = true;
+              lastTapRef.current = null;
+              return;
+            }
             if (soundEnabledRef.current) unlockSound();
-            activePointerIdRef.current = e.pointerId;
+            const mouse = e.pointerType === 'mouse';
+            pointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dragging: mouse, tapCanceled: false };
             try {
               e.currentTarget.setPointerCapture(e.pointerId);
             } catch {
               // 忽略不支援 capture 或元素狀態變化時例外
             }
-            updatePointerTarget(e.clientX, e.clientY, e.pointerType === 'touch');
+            if (mouse) updatePointerTarget(e.clientX, e.clientY, false);
           }}
           onPointerMove={(e) => {
-            if (hud.phase !== 'playing' || paused || activePointerIdRef.current !== e.pointerId) return;
+            const pointer = pointerRef.current;
+            if (!canControlGame(stateRef.current.phase, pausedRef.current) || pointer?.id !== e.pointerId) return;
+            if (!pointer.dragging && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) <= GAME_ROLL.tapSlopPx) return;
+            pointer.dragging = true;
+            lastTapRef.current = null;
             updatePointerTarget(e.clientX, e.clientY, e.pointerType === 'touch');
           }}
-          onPointerUp={(e) => releasePointerIfActive(e.pointerId)}
-          onPointerCancel={(e) => releasePointerIfActive(e.pointerId)}
-          onLostPointerCapture={(e) => releasePointerIfActive(e.pointerId)}
+          onPointerUp={(e) => finishPointer(e, false)}
+          onPointerCancel={(e) => finishPointer(e, true)}
+          onLostPointerCapture={(e) => finishPointer(e, true)}
         >
           <canvas ref={canvasRef} className="cb-game-canvas" />
 
@@ -575,7 +618,10 @@ function CardShooterSession({
             missionStage={hud.missionStage}
             soundEnabled={isSoundEnabled}
             onClose={onClose}
-            onTogglePause={() => setPaused((p) => !p)}
+            onTogglePause={() => {
+              clearInputs();
+              setPaused((p) => !p);
+            }}
             onToggleSound={() => {
               const next = !isSoundEnabled;
               if (next) unlockSound();
