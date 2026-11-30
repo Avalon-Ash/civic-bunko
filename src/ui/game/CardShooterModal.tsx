@@ -38,6 +38,7 @@ import {
   IntroOverlay,
   PauseOverlay,
   VictoryOverlay,
+  GAME_EXIT_LABEL,
   type GameNextAction,
 } from './GameOverlays';
 import { renderGameCanvas } from './renderer';
@@ -56,6 +57,8 @@ export interface CardShooterModalProps {
   hasQuizStep?: boolean;
   /** 過關後接著玩的按鈕（有給才顯示；闖關＝下一張、自選＝再選一張） */
   nextAction?: GameNextAction | null;
+  /** 離開按鈕的字；從關卡大廳開的遊戲離開是回大廳 */
+  exitLabel?: string;
 }
 
 interface HudSnapshot {
@@ -132,6 +135,7 @@ function CardShooterSession({
   hasMatchStep = false,
   hasQuizStep = false,
   nextAction = null,
+  exitLabel = GAME_EXIT_LABEL.toCards,
 }: CardShooterModalProps) {
   useWorld(world);
 
@@ -568,6 +572,7 @@ function CardShooterSession({
           onResume={() => setPaused(false)}
           onRestart={resetStage}
           onClose={onClose}
+          exitLabel={exitLabel}
         />
       ) : null}
 
@@ -578,6 +583,7 @@ function CardShooterSession({
           totalWaves={stage.waves.length}
           onStart={handleStart}
           onClose={onClose}
+          exitLabel={exitLabel}
         />
       ) : null}
 
@@ -592,6 +598,7 @@ function CardShooterSession({
           ready={fragmentReady}
           onContinue={handleClaimContinue}
           onClose={onClose}
+          exitLabel={exitLabel}
         />
       ) : null}
 
@@ -608,6 +615,7 @@ function CardShooterSession({
           onGoStep={onGoStep}
           onRestart={resetStage}
           onClose={onClose}
+          exitLabel={exitLabel}
         />
       ) : null}
     </div>

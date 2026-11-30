@@ -26,8 +26,8 @@ import { guideAnchor, useGo } from '../useGuide';
 import { useLevel } from '../useLevel';
 import { useWorld } from '../useWorld';
 import { CardShooterModal } from '../game/CardShooterModal';
-import type { GameNextAction } from '../game/GameOverlays';
-import { Sheet } from '../kit/Sheet';
+import { GameLobby } from '../game/GameLobby';
+import { GAME_EXIT_LABEL, type GameNextAction } from '../game/GameOverlays';
 
 export interface CardsScreenProps {
   world: World;
@@ -46,7 +46,7 @@ interface CardGroup {
 
 const OTHER_GROUP_KEY = '__other__';
 
-/** 小遊戲的兩種開法：闖關（照列表順序接下一張）、自選（從清單挑） */
+/** 小遊戲的兩種開法（都從關卡大廳出發）：闖關（照列表順序接下一張）、自選（點關卡列表的某一關） */
 type GameMode = 'run' | 'pick';
 
 function groupCardsBySubject(cards: readonly CardView[]): CardGroup[] {
@@ -152,7 +152,7 @@ function CardsContent({ world }: { world: World }) {
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   // 小遊戲怎麼開的只放記憶體：闖關＝照順序一張接一張、自選＝從清單挑一張
   const [game, setGame] = useState<{ cardId: string; mode: GameMode } | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [lobbyOpen, setLobbyOpen] = useState(false);
   const [filter, setFilter] = useState<CardFilter>({ mode: 'all' });
   const levelApi = useLevel();
 
@@ -210,15 +210,19 @@ function CardsContent({ world }: { world: World }) {
   const nextGameCard = gameCard
     ? orderedCards[(orderedCards.findIndex((c) => c.id === gameCard.id) + 1) % Math.max(1, orderedCards.length)] ?? null
     : null;
-  const pickAnother = () => {
-    // 先關遊戲彈窗再開清單，不疊兩層
+  const backToLobby = () => {
+    // 先關遊戲彈窗再開大廳，不疊兩層
     setGame(null);
-    setPickerOpen(true);
+    setLobbyOpen(true);
+  };
+  const startGame = (cardId: string, mode: GameMode) => {
+    setLobbyOpen(false);
+    setGame({ cardId, mode });
   };
   const gameNextAction: GameNextAction | null = !game
     ? null
     : game.mode === 'pick'
-      ? { label: '再選一張 ▶', onClick: pickAnother }
+      ? { label: `${GAME_EXIT_LABEL.toLobby} ▶`, onClick: backToLobby }
       : nextGameCard && nextGameCard.id !== game.cardId
         ? {
             label: `再打下一張：${nextGameCard.title} ▶`,
@@ -289,16 +293,11 @@ function CardsContent({ world }: { world: World }) {
         <Card className="cb-cards-game-entry">
           <div className="cb-cards-game-text">
             <strong>🎮 貓咪史萊姆奪回戰</strong>
-            <span>闖關從「{entryGameCard.title}」開始，一張接一張；自選就挑想打的那張</span>
+            <span>邊打史萊姆邊讀圖卡：可以闖關，也可以自己選關</span>
           </div>
-          <div className="cb-cards-game-actions">
-            <Button variant="mint" onClick={() => setGame({ cardId: entryGameCard.id, mode: 'run' })}>
-              闖關 ▶
-            </Button>
-            <Button variant="ghost" onClick={() => setPickerOpen(true)}>
-              自選圖卡
-            </Button>
-          </div>
+          <Button variant="mint" onClick={() => setLobbyOpen(true)}>
+            進入遊戲 ▶
+          </Button>
         </Card>
       ) : null}
 
@@ -339,25 +338,21 @@ function CardsContent({ world }: { world: World }) {
         card={openCard}
         onClose={() => setOpenCardId(null)}
       />
-      <Sheet open={pickerOpen} onClose={() => setPickerOpen(false)} title="選一張圖卡來打">
-        {/* 範圍跟著上面的類別與篩選；不標「第一張沒看過」的錨點，免得和列表重複 */}
-        <CardGrid
-          world={world}
-          cards={orderedCards}
-          firstUnseenId={null}
-          showSubject
-          onSelect={(id) => {
-            setPickerOpen(false);
-            setGame({ cardId: id, mode: 'pick' });
-          }}
-        />
-      </Sheet>
+      <GameLobby
+        open={lobbyOpen}
+        cards={orderedCards}
+        runCard={entryGameCard}
+        onRun={(id) => startGame(id, 'run')}
+        onPick={(id) => startGame(id, 'pick')}
+        onClose={() => setLobbyOpen(false)}
+      />
       {gameCard ? (
         <CardShooterModal
           world={world}
           card={gameCard}
           open
-          onClose={() => setGame(null)}
+          onClose={backToLobby}
+          exitLabel={GAME_EXIT_LABEL.toLobby}
           onVictory={(id) => dispatch(world, { type: 'markCardSeen', id })}
           nextAction={gameNextAction}
         />

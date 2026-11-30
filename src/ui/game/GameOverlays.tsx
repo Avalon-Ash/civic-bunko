@@ -12,25 +12,34 @@ import { Chip } from '../kit/Chip';
 import { Visual } from '../kit/Visual';
 import { StudyFaceCard } from './StudyFaceCard';
 
+/** 離開遊戲的去處與字：從圖卡或關卡頁開＝回圖卡、從關卡大廳開＝回大廳 */
+export const GAME_EXIT_LABEL = {
+  toCards: '返回圖卡',
+  toLobby: '回關卡列表',
+} as const;
+
 export function IntroOverlay({
   biomeName,
   hook,
   totalWaves,
   onStart,
   onClose,
+  exitLabel,
 }: {
   biomeName: string;
   hook: string;
   totalWaves: number;
   onStart: () => void;
   onClose: () => void;
+  /** 離開按鈕的字（從圖卡開＝返回圖卡、從關卡大廳開＝回關卡列表） */
+  exitLabel: string;
 }) {
   return (
     <div className="cb-game-overlay">
       <Card className="cb-game-card">
         <div className="cb-game-card-bar">
           <Chip tone="butter">{biomeName}</Chip>
-          <button type="button" className="cb-game-card-close" aria-label="返回圖卡" onClick={onClose}>
+          <button type="button" className="cb-game-card-close" aria-label={exitLabel} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -49,7 +58,7 @@ export function IntroOverlay({
           出發奪回！（共 {totalWaves} 層）▶
         </Button>
         <Button variant="ghost" onClick={onClose}>
-          ← 返回圖卡
+          ← {exitLabel}
         </Button>
       </Card>
     </div>
@@ -63,6 +72,7 @@ export function PauseOverlay({
   onResume,
   onRestart,
   onClose,
+  exitLabel,
 }: {
   waveIndex: number;
   totalWaves: number;
@@ -70,6 +80,8 @@ export function PauseOverlay({
   onResume: () => void;
   onRestart: () => void;
   onClose: () => void;
+  /** 離開按鈕的字（從圖卡開＝返回圖卡、從關卡大廳開＝回關卡列表） */
+  exitLabel: string;
 }) {
   return (
     <div className="cb-game-overlay">
@@ -86,7 +98,7 @@ export function PauseOverlay({
             重新開始
           </Button>
           <Button variant="ghost" onClick={onClose}>
-            返回圖卡
+            {exitLabel}
           </Button>
         </div>
       </Card>
@@ -104,6 +116,7 @@ export function FragmentOverlay({
   ready,
   onContinue,
   onClose,
+  exitLabel,
 }: {
   waveIndex: number;
   totalWaves: number;
@@ -114,6 +127,8 @@ export function FragmentOverlay({
   ready: boolean;
   onContinue: () => void;
   onClose: () => void;
+  /** 離開按鈕的字（從圖卡開＝返回圖卡、從關卡大廳開＝回關卡列表） */
+  exitLabel: string;
 }) {
   const isBeforeBoss = waveIndex + 1 === totalWaves - 1;
   const readyLabel = isBeforeBoss
@@ -125,7 +140,7 @@ export function FragmentOverlay({
       <Card className="cb-game-card cb-game-fragment-card">
         <div className="cb-game-card-bar">
           <Chip tone="mint">奪回重點碎片</Chip>
-          <button type="button" className="cb-game-card-close" aria-label="返回圖卡" onClick={onClose}>
+          <button type="button" className="cb-game-card-close" aria-label={exitLabel} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -189,6 +204,7 @@ export interface VictoryOverlayProps {
   onGoStep?: (step: 'match' | 'quiz') => void;
   onRestart: () => void;
   onClose: () => void;
+  exitLabel: string;
 }
 
 export function VictoryOverlay({
@@ -203,6 +219,7 @@ export function VictoryOverlay({
   onGoStep,
   onRestart,
   onClose,
+  exitLabel,
 }: VictoryOverlayProps) {
   const [activeLawRef, setActiveLawRef] = useState<LawRef | null>(null);
   const [scrolledEnd, setScrolledEnd] = useState(false);
@@ -285,7 +302,7 @@ export function VictoryOverlay({
             <Chip tone="mint">
               {phase === 'victory_done' ? '✨ 已收下完整圖卡' : '🏆 Boss 擊破！完整奪回圖卡'}
             </Chip>
-            <button type="button" className="cb-game-card-close" aria-label="返回圖卡" onClick={onClose}>
+            <button type="button" className="cb-game-card-close" aria-label={exitLabel} onClick={onClose}>
               ✕
             </button>
           </div>
@@ -381,7 +398,7 @@ export function VictoryOverlay({
                       再玩一次
                     </Button>
                     <Button variant="ghost" onClick={onClose}>
-                      返回圖卡
+                      {exitLabel}
                     </Button>
                   </div>
                 </div>
