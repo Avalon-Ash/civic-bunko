@@ -1,6 +1,6 @@
 // 純函式：將一張 StudyCard 轉為「貓咪史萊姆奪回戰」的波次與場景藍圖（無 DOM、無內容包字面值）。
-import { GAME_BIOMES } from '../core/constants/game';
-import type { GameBiomeId, GameStage, GameWaveBlueprint, StudyCard } from '../core/types';
+import { GAME_BIOMES, GAME_VIEW_MIX } from '../core/constants/game';
+import type { GameBiomeId, GameStage, GameViewId, GameWaveBlueprint, StudyCard } from '../core/types';
 
 /** 從卡片面 lines 抽出 2–8 字短關鍵詞，掛在史萊姆小兵身上當邊打邊看的記憶標籤。 */
 export function extractKeywords(lines: readonly string[]): string[] {
@@ -108,13 +108,24 @@ export function parseFaceStudyParts(
 
 /** 依字串雜湊穩定挑選 5 種 RPG 場景之一（確保同張卡場景固定、不同卡多樣變化）。 */
 export function pickBiome(seed: string): GameBiomeId {
+  const index = hashSeed(seed) % GAME_BIOMES.length;
+  return GAME_BIOMES[index]?.id ?? 'meadow';
+}
+
+/** 依卡片 ID 穩定決定這關是俯視還是背後視角（同一張卡每次都一樣，關卡列表才標得出來） */
+export function pickView(cardId: string): GameViewId {
+  const unit = (hashSeed(`${GAME_VIEW_MIX.seedPrefix}${cardId}`) % 1000) / 1000;
+  return unit < GAME_VIEW_MIX.behindShare ? 'behind' : 'top';
+}
+
+/** FNV-1a 字串雜湊（無號 32 位元） */
+function hashSeed(seed: string): number {
   let hash = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
     hash ^= seed.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  const index = (hash >>> 0) % GAME_BIOMES.length;
-  return GAME_BIOMES[index]?.id ?? 'meadow';
+  return hash >>> 0;
 }
 
 /** 將卡片的 faces 轉成 N 波關卡（最後一波由史萊姆王 Boss 鎮守完整架構圖）。 */
@@ -146,6 +157,7 @@ export function buildGameStage(
     title: card.title,
     hook: card.hook,
     biome,
+    view: pickView(card.id),
     waves,
   };
 }

@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- 開發機看圖頁：背後視角（ADR 0028）每種地貌的停格。上排淺色、下排深色；第 1、4 欄是恐龍 Lv.3／Lv.2 雷射。
+     引擎照常跑（固定亂數種子），只把時間停在 ?ms=（預設 5200）。給定標對照板與盲評用。 -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game behind</title>
+    <style>
+      body { margin: 0; background: #888; font: 12px sans-serif; }
+      .grid { display: grid; grid-template-columns: repeat(5, 360px); gap: 6px; padding: 6px; }
+      canvas { display: block; width: 360px; height: 560px; }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="g"></div>
+    <script type="module">
+      import { GAME_BIOMES } from '/src/core/constants/game.ts';
+      import { buildGameStage } from '/src/game/cardStage.ts';
+      import { createGameState, startGame, stepGame } from '/src/game/engine.ts';
+      import { renderGameCanvasBehind } from '/src/ui/game/rendererBehind.ts';
+
+      const params = new URLSearchParams(location.search);
+      const STOP_MS = Number(params.get('ms') ?? 5200);
+      const STEP_MS = 16;
+      /** 每欄的套裝與火力（第 1、4 欄看雷射） */
+      const LOADOUT = [
+        { suit: 'dino', level: 3 },
+        { suit: 'cow', level: 2 },
+        { suit: null, level: 1 },
+        { suit: 'dino', level: 2 },
+        { suit: 'frog', level: 3 },
+      ];
+
+      function rng(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const card = {
+        id: 'gallery-card',
+        title: '看圖頁',
+        hook: '背後視角',
+        subjectKey: null,
+        faces: [
+          { heading: '第一層', lines: ['依法行政：法律優位、法律保留'] },
+          { heading: '第二層', lines: ['比例原則：適當、必要、衡平'] },
+          { heading: '王', lines: ['信賴保護'] },
+        ],
+      };
+      const g = document.getElementById('g');
+      for (const dark of [false, true]) {
+        GAME_BIOMES.forEach((biome, col) => {
+          const lo = LOADOUT[col];
+          let s = startGame(createGameState({ ...buildGameStage(card), biome: biome.id, view: 'behind' }));
+          s = { ...s, player: { ...s.player, catCount: 5 } };
+          const r = rng(7 + col);
+          for (let t = 0; t < STOP_MS; t += STEP_MS) {
+            s = stepGame(s, { moveX: Math.sin(t / 700), moveY: 0 }, STEP_MS, r);
+            if (s.phase !== 'playing') s = { ...s, phase: 'playing' };
+          }
+          // 停格後才換上指定套裝（途中撿到的膠囊會換掉）
+          s = { ...s, player: { ...s.player, suit: lo.suit, weaponLevel: lo.level } };
+          const c = document.createElement('canvas');
+          c.width = 720;
+          c.height = 1120;
+          const ctx = c.getContext('2d');
+          ctx.scale(2, 2);
+          renderGameCanvasBehind(ctx, s, [], dark, false);
+          g.appendChild(c);
+        });
+      }
+      document.title = 'ready';
+    </script>
+  </body>
+</html>

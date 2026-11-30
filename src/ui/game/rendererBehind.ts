@@ -1,11 +1,20 @@
 // 背後視角模式（試玩，ADR 0028）的畫法：引擎完全不變，只把每個東西的位置換成透視後的位置與縮放，
 // 再呼叫俯視模式原本的畫法（drawMonster、drawProjectile…）。數值在 GAME_BEHIND。
-import { GAME_EFFECT_COLORS, GAME_JUICE, GAME_LINE_COLOR, GAME_PLAYER, GAME_VIEW } from '../../core/constants/game';
-import { GAME_BEHIND as B } from '../../core/constants/gameBehind';
+import { GAME_DINO_LASER, GAME_EFFECT_COLORS, GAME_JUICE, GAME_LINE_COLOR, GAME_PLAYER, GAME_VIEW } from '../../core/constants/game';
+import { GAME_BEHIND as B, GAME_BEHIND_BIOMES } from '../../core/constants/gameBehind';
 import { getSquadPositions, isSquadLeader, type GameState } from '../../game/engine';
 import { drawTopDownCat } from './catSprite';
-import { biomeSpec, drawImpactStar, mixHex, propKindsForBiome } from './renderer';
-import { drawBiomeSceneryProp, drawMonster, drawPickupSprite, drawProjectile } from './sprites';
+import { biomeSpec, drawImpactStar, mixHex } from './renderer';
+import {
+  behindPropColors,
+  drawBehindProp,
+  hash01,
+  paintBehindBackdrop,
+  paintBehindCeiling,
+  paintBehindSky,
+  type BehindPropColors,
+} from './sceneryBehind';
+import { drawMonster, drawPickupSprite, drawProjectile } from './sprites';
 
 interface Proj {
   x: number;
@@ -42,92 +51,190 @@ function groundShadow(ctx: CanvasRenderingContext2D, p: Proj, rx: number, ry: nu
   ctx.fill();
 }
 
-function paintFloor(ctx: CanvasRenderingContext2D, state: GameState, dark: boolean): void {
+type Drawable = { y: number; draw: () => void };
+
+/** 引擎 y 往鏡頭方向、每隔 spacing 一排（排號 k 跟著地面走，不跟著畫面），由遠到近 */
+function forEachRow(state: GameState, spacing: number, fn: (y: number, k: number) => void): void {
+  const nearY = B.playerY + B.camBack - B.nearClip;
+  const first = Math.ceil((B.farY - state.scrollY) / spacing);
+  const last = Math.floor((nearY - state.scrollY) / spacing);
+  for (let k = first; k <= last; k += 1) fn(k * spacing + state.scrollY, k);
+}
+
+function quad(ctx: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number): void {
+  const a = projectBehind(x0, y0);
+  const b = projectBehind(x1, y0);
+  const c = projectBehind(x1, y1);
+  const d = projectBehind(x0, y1);
+  if (!a || !b || !c || !d) return;
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.closePath();
+}
+
+function paintFloor(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  dark: boolean,
+  reducedMotion: boolean,
+  props: BehindPropColors,
+): void {
   const spec = biomeSpec(state.stage.biome);
   const pal = dark ? spec.dark : spec.light;
+  const art = GAME_BEHIND_BIOMES[state.stage.biome];
   const W = GAME_VIEW.width;
   const H = GAME_VIEW.height;
-  const [skyTop, skyBottom] = dark ? B.sky.dark : B.sky.light;
+  const parallaxX = state.player.x - W / 2;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, B.horizonY);
-  sky.addColorStop(0, skyTop);
-  sky.addColorStop(1, skyBottom);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, B.horizonY + 1);
+  paintBehindSky(ctx, art, dark, state.elapsedMs, reducedMotion);
+  paintBehindBackdrop(ctx, art, dark, parallaxX);
+  paintBehindCeiling(ctx, art, dark, parallaxX);
+
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, B.horizonY, W, H - B.horizonY);
 
-  // 棋盤格地板：跟著捲動往鏡頭靠近。同色的格子收進同一條路徑一次填
   const nearY = B.playerY + B.camBack - B.nearClip;
-  const offset = ((state.scrollY % B.tile) + B.tile) % B.tile;
+  // 棋盤格地板：跟著捲動往鏡頭靠近。同色的格子收進同一條路徑一次填
   ctx.fillStyle = mixHex(pal.bg, pal.tile, 0.45);
   ctx.beginPath();
-  let row = 0;
-  for (let y0 = B.farY + offset - B.tile; y0 < nearY; y0 += B.tile, row += 1) {
-    const y1 = Math.min(y0 + B.tile, nearY);
+  forEachRow(state, B.tile, (y0, k) => {
     let col = 0;
     for (let x0 = B.floorMinX; x0 < B.floorMaxX; x0 += B.tile, col += 1) {
-      if ((row + col + Math.floor((state.scrollY - offset) / B.tile)) % 2 !== 0) continue;
-      const a = projectBehind(x0, y0);
-      const b = projectBehind(x0 + B.tile, y0);
-      const c = projectBehind(x0 + B.tile, y1);
-      const d = projectBehind(x0, y1);
-      if (!a || !b || !c || !d) continue;
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.lineTo(c.x, c.y);
-      ctx.lineTo(d.x, d.y);
-      ctx.closePath();
+      if ((k + col) % 2 !== 0) continue;
+      quad(ctx, x0, x0 + B.tile, y0 - B.tile, Math.min(y0, nearY));
     }
-  }
+  });
   ctx.fill();
 
-  // 中間跑道：從地平線收過來的梯形
-  const l0 = projectBehind(B.lane.minX, B.farY);
-  const r0 = projectBehind(B.lane.maxX, B.farY);
-  const r1 = projectBehind(B.lane.maxX, nearY);
-  const l1 = projectBehind(B.lane.minX, nearY);
-  if (l0 && r0 && r1 && l1) {
-    ctx.fillStyle = mixHex(pal.bg, pal.lane, 0.6);
+  // 跑道：路面（一深一淺交錯）＋兩側路肩條紋，條紋跟著地面往鏡頭跑，看得出在往前衝
+  const laneBase = mixHex(pal.lane, pal.path, 0.5);
+  const laneDark = mixHex(laneBase, pal.pathShade, B.laneStripeMix);
+  ctx.fillStyle = laneBase;
+  ctx.beginPath();
+  quad(ctx, B.lane.minX, B.lane.maxX, B.farY, nearY);
+  ctx.fill();
+  const stripes = (fill: string, parity: number, x0: number, x1: number): void => {
+    ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.moveTo(l0.x, l0.y);
-    ctx.lineTo(r0.x, r0.y);
-    ctx.lineTo(r1.x, r1.y);
-    ctx.lineTo(l1.x, l1.y);
-    ctx.closePath();
+    forEachRow(state, B.stripeLen, (y0, k) => {
+      if (((k % 2) + 2) % 2 !== parity) return;
+      quad(ctx, x0, x1, Math.max(B.farY, y0 - B.stripeLen), Math.min(y0, nearY));
+    });
     ctx.fill();
+  };
+  stripes(laneDark, 0, B.lane.minX, B.lane.maxX);
+  const R = B.rumbleWidth;
+  for (const [x0, x1] of [
+    [B.lane.minX - R, B.lane.minX],
+    [B.lane.maxX, B.lane.maxX + R],
+  ] as const) {
+    stripes(mixHex(pal.border, GAME_LINE_COLOR, B.rumble.darkMix), 0, x0, x1);
+    stripes(mixHex(pal.path, '#ffffff', dark ? B.rumble.lightMixDark : B.rumble.lightMix), 1, x0, x1);
   }
 
   // 地平線的霧：遠處慢慢淡進天空
+  const [, skyBottom] = dark ? art.sky.dark : art.sky.light;
+  const haze = mixHex(skyBottom, pal.bg, B.fogMix);
   const fog = ctx.createLinearGradient(0, B.horizonY, 0, B.horizonY + B.fogPx);
-  fog.addColorStop(0, skyBottom);
-  fog.addColorStop(1, `${skyBottom}00`);
+  fog.addColorStop(0, haze);
+  fog.addColorStop(1, `${haze}00`);
   ctx.fillStyle = fog;
   ctx.fillRect(0, B.horizonY, W, B.fogPx);
-}
 
-/** 路兩邊的景物：遠的先畫，跟著捲動靠近 */
-function paintProps(ctx: CanvasRenderingContext2D, state: GameState, dark: boolean): void {
-  const spec = biomeSpec(state.stage.biome);
-  const pal = dark ? spec.dark : spec.light;
-  const kinds = propKindsForBiome(state.stage.biome);
-  const nearY = B.playerY + B.camBack - B.nearClip;
-  const offset = ((state.scrollY % B.props.spacing) + B.props.spacing) % B.props.spacing;
-  const base = Math.floor(state.scrollY / B.props.spacing);
-  let i = 0;
-  for (let y = B.farY + offset; y < nearY; y += B.props.spacing, i += 1) {
-    B.props.sideX.forEach((x, side) => {
+  // 地面小東西：草叢、小花、石子，避開跑道
+  const SC = B.scatter;
+  forEachRow(state, SC.spacing, (y, k) => {
+    for (let i = 0; i < SC.perRow; i += 1) {
+      const u = hash01(k * 7 + i, 61);
+      const left = hash01(k * 7 + i, 62) < 0.5;
+      const x = left
+        ? B.floorMinX + u * (B.lane.minX - B.rumbleWidth - SC.laneGap - B.floorMinX)
+        : B.lane.maxX + B.rumbleWidth + SC.laneGap + u * (B.floorMaxX - B.lane.maxX - B.rumbleWidth - SC.laneGap);
       const p = projectBehind(x, y);
-      if (!p) return;
-      const kind = kinds[(i - base + side + 1000) % kinds.length] ?? kinds[0];
-      const big = { ...p, s: p.s * B.props.scale };
-      groundShadow(ctx, big, 22, 7);
-      drawAt(ctx, big, x, y, 0, () => drawBiomeSceneryProp(ctx, state.stage.biome, kind, x, y, pal.accent, pal.accent2));
-    });
-  }
+      if (!p || p.s < SC.minScale || p.x < -20 || p.x > W + 20) continue;
+      const kind = art.scatter[Math.floor(hash01(k * 7 + i, 63) * art.scatter.length)] ?? art.scatter[0]!;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(p.s * SC.size, p.s * SC.size);
+      drawBehindProp(ctx, kind, props, hash01(k * 7 + i, 64), state.elapsedMs);
+      ctx.restore();
+    }
+  });
 }
 
-type Drawable = { y: number; draw: () => void };
+/** 路兩邊的景物（側面）：每排左右內外各一格、有機率放，位置與大小錯開；收進遠近排序跟史萊姆一起畫 */
+function collectProps(state: GameState, props: BehindPropColors, items: Drawable[], ctx: CanvasRenderingContext2D): void {
+  const art = GAME_BEHIND_BIOMES[state.stage.biome];
+  const P = B.props;
+  forEachRow(state, P.spacing, (y, k) => {
+    P.bands.forEach(([x0, x1], band) => {
+      const id = k * P.bands.length + band;
+      if (hash01(id, 71) > P.presence) return;
+      const x = x0 + hash01(id, 72) * (x1 - x0);
+      const py = y + (hash01(id, 76) - 0.5) * 2 * P.jitterY;
+      const p = projectBehind(x, py);
+      if (!p || p.x < -160 || p.x > GAME_VIEW.width + 160) return;
+      const kind = art.props[Math.floor(hash01(id, 73) * art.props.length)] ?? art.props[0]!;
+      const size = P.sizeRange[0] + hash01(id, 74) * (P.sizeRange[1] - P.sizeRange[0]);
+      if (p.s * size > P.maxScale) return;
+      const variant = hash01(id, 75);
+      items.push({
+        y: py,
+        draw: () => {
+          groundShadow(ctx, p, 18 * size, 5 * size);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(p.s * size, p.s * size);
+          drawBehindProp(ctx, kind, props, variant, state.elapsedMs);
+          ctx.restore();
+        },
+      });
+    });
+  });
+}
+
+/** 恐龍 Lv.2–3 的雷射：從嘴邊沿著地面上方一直射到地平線（越遠越細），亮節往遠方流 */
+function paintLaser(ctx: CanvasRenderingContext2D, x: number, nearY: number, level: 1 | 2 | 3, elapsedMs: number): void {
+  const L = GAME_DINO_LASER;
+  const lv = level === 3 ? 3 : 2;
+  const w = L.halfWidth[lv];
+  const c = L.color[lv];
+  const outer = w.outer + Math.sin(elapsedMs * L.pulseRate) * L.pulseAmp;
+  const band = (hw: number, fill: string): void => {
+    const a = projectBehind(x - hw, nearY, L.behindElev);
+    const b = projectBehind(x + hw, nearY, L.behindElev);
+    const cc = projectBehind(x + hw, B.farY, L.behindElev);
+    const d = projectBehind(x - hw, B.farY, L.behindElev);
+    if (!a || !b || !cc || !d) return;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(cc.x, cc.y);
+    ctx.lineTo(d.x, d.y);
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.save();
+  band(outer, c.glow);
+  band(w.mid, c.mid);
+  band(w.core, L.core);
+  // 亮節：每隔 pulseSpacing 一顆，跟著時間往遠方跑，看得出光柱在「射出去」
+  const span = nearY - B.farY;
+  const shift = (elapsedMs * L.pulseSpeed) % L.pulseSpacing;
+  ctx.fillStyle = c.ring;
+  for (let d = shift; d < span; d += L.pulseSpacing) {
+    const p = projectBehind(x, nearY - d, L.behindElev);
+    if (!p) continue;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, outer * L.ringScale * p.s, L.ringRy * p.s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 
 export function renderGameCanvasBehind(
   ctx: CanvasRenderingContext2D,
@@ -140,11 +247,14 @@ export function renderGameCanvasBehind(
   if (!reducedMotion && state.shakeMs > 0 && state.shakeMag > 0) {
     ctx.translate(Math.sin(state.elapsedMs * 0.14) * state.shakeMag, Math.cos(state.elapsedMs * 0.19) * state.shakeMag);
   }
-  paintFloor(ctx, state, dark);
-  paintProps(ctx, state, dark);
+  const spec = biomeSpec(state.stage.biome);
+  const pal = dark ? spec.dark : spec.light;
+  const propColors = behindPropColors(GAME_BEHIND_BIOMES[state.stage.biome], dark, pal.accent, pal.accent2);
+  paintFloor(ctx, state, dark, reducedMotion, propColors);
 
-  // 所有會動的東西依遠近排序：遠的（引擎 y 小）先畫
+  // 所有會動的東西（加上路邊景物）依遠近排序：遠的（引擎 y 小）先畫
   const items: Drawable[] = [];
+  collectProps(state, propColors, items, ctx);
   for (const e of state.enemies) {
     const p = projectBehind(e.x, e.y);
     if (!p) continue;
@@ -213,11 +323,14 @@ export function renderGameCanvasBehind(
 
   // 小貓：跟隨的那幾隻只往鏡頭靠一點（不然會比領隊大、擋住領隊）
   const squad = getSquadPositions(state);
+  const squadDepthY = (y: number): number => B.playerY + (y - B.playerY) * B.followerDepthK;
+  const laserOn =
+    state.phase === 'playing' && state.player.suit === 'dino' && state.player.weaponLevel >= GAME_DINO_LASER.minLevel;
   const hurt = state.player.invulnMs > 0;
   const hurtRim = hurt ? Math.max(0, 1 - (GAME_PLAYER.invulnMs - state.player.invulnMs) / GAME_JUICE.hurtRimMs) : 0;
   const rollMs = state.player.rollMs || state.player.celebrationRollMs;
   squad.forEach((pos, i) => {
-    const depthY = B.playerY + (pos.y - B.playerY) * B.followerDepthK;
+    const depthY = squadDepthY(pos.y);
     const p = projectBehind(pos.x, depthY);
     if (!p) return;
     items.push({
@@ -241,6 +354,18 @@ export function renderGameCanvasBehind(
           hurtRim,
         });
         ctx.restore();
+        if (laserOn) {
+          // 噴口光環畫在貓前面（光柱本身在所有東西後面，被史萊姆擋住看起來才像打中）
+          const L = GAME_DINO_LASER;
+          const lv = state.player.weaponLevel === 3 ? 3 : 2;
+          const m = projectBehind(pos.x, depthY, L.behindElev);
+          if (m) {
+            ctx.fillStyle = L.color[lv].ring;
+            ctx.beginPath();
+            ctx.ellipse(m.x, m.y, L.halfWidth[lv].outer * L.ringScale * m.s, L.ringRy * m.s, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         if (isSquadLeader(i) && state.player.muzzleMs > 0) {
           const k = state.player.muzzleMs / GAME_JUICE.muzzleMs;
           drawImpactStar(ctx, p.x, p.y - 44 * p.s, (4 + k * 5) * p.s, GAME_EFFECT_COLORS.muzzle);
@@ -249,6 +374,9 @@ export function renderGameCanvasBehind(
     });
   });
 
+  if (laserOn) {
+    for (const pos of squad) paintLaser(ctx, pos.x, squadDepthY(pos.y), state.player.weaponLevel, state.elapsedMs);
+  }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
   ctx.restore();

@@ -65,11 +65,7 @@ export interface CardShooterModalProps {
   nextAction?: GameNextAction | null;
   /** 離開按鈕的字；從關卡大廳開的遊戲離開是回大廳 */
   exitLabel?: string;
-  /** 視角：俯視（預設）或背後視角（試玩，ADR 0028）；只影響畫法與能不能上下移動 */
-  view?: GameView;
 }
-
-export type GameView = 'top' | 'behind';
 
 interface HudSnapshot {
   phase: GamePhase;
@@ -146,7 +142,6 @@ function CardShooterSession({
   hasQuizStep = false,
   nextAction = null,
   exitLabel = GAME_EXIT_LABEL.toCards,
-  view = 'top',
 }: CardShooterModalProps) {
   useWorld(world);
 
@@ -168,6 +163,8 @@ function CardShooterSession({
   }, [world]);
   const baseFursRef = useRef(baseFurs);
   baseFursRef.current = baseFurs;
+  // 視角跟著關卡走（stage.view，ADR 0028）：只影響畫法與能不能上下移動
+  const view = stage.view;
   const viewRef = useRef(view);
   viewRef.current = view;
   const squadElsRef = useRef<(HTMLDivElement | null)[]>([]);

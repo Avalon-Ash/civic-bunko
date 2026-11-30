@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter-behind-mix',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰：背後視角變成正式關卡',
+    items: [
+      '大約三分之一的關卡會是背後視角，關卡列表上標著「🎥 背後視角」；不用再自己切換',
+      '背後視角的場景重畫：每種地貌有自己的天空和遠山（雪山、鐘乳石洞頂、森林、遺跡石柱），路邊有樹、水晶、石柱和小花，晚上有星星和月亮',
+      '恐龍裝升級後的雷射在背後視角也看得到，會一路射向地平線',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter-behind',
     date: '2026-11-30',
     title: '史萊姆奪回戰：試玩「背後視角」',

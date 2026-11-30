@@ -7,8 +7,6 @@ import { buildGameStage } from '../../game/cardStage';
 import type { CardView } from '../../selectors/cards';
 import { Button } from '../kit/Button';
 import { Cat } from '../kit/Cat';
-import { Segmented, type SegmentedOption } from '../kit/Segmented';
-import type { GameView } from './CardShooterModal';
 import { GAME_EXIT_LABEL } from './GameOverlays';
 
 export interface GameLobbyProps {
@@ -20,15 +18,10 @@ export interface GameLobbyProps {
   onRun: (cardId: string) => void;
   onPick: (cardId: string) => void;
   onClose: () => void;
-  /** 視角（俯視／背後視角試玩）；只在記憶體 */
-  view: GameView;
-  onViewChange: (view: GameView) => void;
 }
 
-const VIEW_OPTIONS: SegmentedOption<GameView>[] = [
-  { value: 'top', label: '俯視' },
-  { value: 'behind', label: '背後視角（試玩）' },
-];
+/** 關卡列表標出背後視角的關卡（視角由 buildGameStage 決定，ADR 0028） */
+const VIEW_TAG = { behind: '🎥 背後視角' } as const;
 
 export function GameLobby(props: GameLobbyProps) {
   if (!props.open || typeof document === 'undefined') return null;
@@ -36,7 +29,7 @@ export function GameLobby(props: GameLobbyProps) {
   return createPortal(<LobbyPanel {...props} />, document.body);
 }
 
-function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange }: GameLobbyProps) {
+function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -47,7 +40,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange
       cards.map((card) => {
         const stage = buildGameStage(card);
         const biome = GAME_BIOMES.find((b) => b.id === stage.biome) ?? GAME_BIOMES[0]!;
-        return { card, biome, waves: stage.waves.length };
+        return { card, biome, view: stage.view, waves: stage.waves.length };
       }),
     [cards],
   );
@@ -95,14 +88,6 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange
           <p>史萊姆王把圖卡吃掉了！打倒牠，邊打邊把重點搶回來</p>
         </header>
 
-        <Segmented
-          options={VIEW_OPTIONS}
-          value={view}
-          onChange={onViewChange}
-          ariaLabel="遊戲視角"
-          className="cb-seg-fill"
-        />
-
         {runCard ? (
           <section className="cb-game-lobby-run">
             <div className="cb-game-lobby-run-text">
@@ -123,7 +108,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange
             <span>點選即出發</span>
           </div>
           <ol className="cb-game-lobby-list">
-            {levels.map(({ card, biome, waves }, i) => (
+            {levels.map(({ card, biome, view, waves }, i) => (
               <li key={card.id}>
                 <button
                   type="button"
@@ -137,6 +122,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose, view, onViewChange
                     <span className="cb-game-lobby-meta">
                       <span className="cb-game-lobby-no">第 {i + 1} 關</span>
                       <span className="cb-game-lobby-biome">{biome.name}</span>
+                      {view === 'behind' ? <span className="cb-game-lobby-view">{VIEW_TAG.behind}</span> : null}
                     </span>
                     <strong className="cb-game-lobby-title">{card.title}</strong>
                     <span className="cb-game-lobby-sub">

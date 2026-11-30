@@ -7,6 +7,13 @@ export const GAME_VIEW = {
   height: 560,
 } as const;
 
+/** 關卡穿插背後視角（ADR 0028）：每張卡依 ID 雜湊穩定決定，約 behindShare 的關卡是背後視角 */
+export const GAME_VIEW_MIX = {
+  behindShare: 1 / 3,
+  /** 跟挑地貌的種子錯開，兩者才不會綁在一起 */
+  seedPrefix: 'view:',
+} as const;
+
 /** 繪本貼紙風統一暖深棕描邊色 */
 export const GAME_LINE_COLOR = '#4a3222';
 
@@ -319,6 +326,30 @@ export const GAME_EFFECT_COLORS = {
   enemyShotFill: '#e6496b',
   enemyShotShine: '#ffbfd0',
   enemyShotDarkRim: '#ffd6e2',
+} as const;
+
+/** 恐龍裝 Lv.2–3 的雷射光柱（視覺特效；碰撞仍是引擎的貫穿火焰彈）。俯視與背後視角共用 */
+export const GAME_DINO_LASER = {
+  minLevel: 2,
+  /** 半寬（邏輯 px）：外光暈、中層、白色核心；外光暈再加 ±pulseAmp 的脈動 */
+  halfWidth: { 2: { outer: 10, mid: 6, core: 3 }, 3: { outer: 13, mid: 8, core: 4 } },
+  pulseAmp: 1.5,
+  pulseRate: 0.03,
+  color: {
+    2: { glow: 'rgba(255, 118, 48, 0.36)', mid: '#ff8c42', ring: 'rgba(255, 224, 130, 0.7)' },
+    3: { glow: 'rgba(56, 182, 255, 0.34)', mid: '#5ec8ff', ring: 'rgba(180, 236, 255, 0.7)' },
+  },
+  core: '#ffffff',
+  /** 俯視：光柱從貓頭上 startOffset 往上畫到 topY */
+  startOffset: 18,
+  topY: -10,
+  /** 噴口光環的半高與相對外光暈的寬度倍數 */
+  ringRy: 6,
+  ringScale: 1.15,
+  /** 背後視角：光柱離地高度（對齊嘴邊的開火光點）與往遠方流動的亮節 */
+  behindElev: 44,
+  pulseSpacing: 70,
+  pulseSpeed: 0.5,
 } as const;
 
 /**

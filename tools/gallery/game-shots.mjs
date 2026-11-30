@@ -1,6 +1,6 @@
 // 截小遊戲畫面給美術設定對照用（開發機工具，不進 App）。
 // 用法：先開 dev server（http://localhost:3100），再
-//   node tools/gallery/game-shots.mjs <輸出資料夾> [light|dark] [top|behind]
+//   node tools/gallery/game-shots.mjs <輸出資料夾> [light|dark] [top|behind：從關卡列表點第一個背後視角的關卡]
 // 390×844、2 倍像素，依序截：圖卡頁入口、大廳、遊戲開場、遊玩中（數個時間點）。
 import { resolve } from 'node:path';
 import { GOTO_CARDS, clickText, openChrome, wait } from './cdp.mjs';
@@ -24,12 +24,12 @@ try {
   if (await page.evaluate(clickText('/進入遊戲|選關/'))) {
     await wait(800);
     await page.shot('02-lobby');
-    if (VIEW === 'behind') {
-      await page.evaluate(clickText('/背後視角/'));
-      await wait(300);
-    }
   }
-  await page.evaluate(clickText('/闖關/'));
+  if (VIEW === 'behind') {
+    await page.evaluate(`[...document.querySelectorAll('.cb-game-lobby-level')].find((el) => el.textContent.includes('背後視角'))?.click()`);
+  } else {
+    await page.evaluate(clickText('/闖關/'));
+  }
   await wait(800);
   await page.shot('03-intro');
   await page.evaluate(clickText('/出發奪回/'));

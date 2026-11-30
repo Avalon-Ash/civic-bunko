@@ -1,5 +1,5 @@
 // 手繪繪本風 Canvas 2D 精靈圖庫：頂視小貓（無套裝＋7 套娃娃裝）、RPG 地形物件、史萊姆與漿果怪、套裝武器、膠囊與金幣。
-import { GAME_LINE_COLOR, GAME_MONSTER_ART, GAME_SUIT_MAP } from '../../core/constants/game';
+import { GAME_DINO_LASER, GAME_LINE_COLOR, GAME_MONSTER_ART, GAME_SUIT_MAP } from '../../core/constants/game';
 import type { GameBiomeId, GameSuitId } from '../../core/types';
 import type { GameBullet, GameEnemy, GamePickup } from '../../game/engine';
 
@@ -550,29 +550,30 @@ export function drawDinoLaserBeam(
   level: 1 | 2 | 3,
   elapsedMs: number,
 ): void {
-  if (level < 2) return;
-  const pulse = Math.sin(elapsedMs * 0.03) * 1.5;
-  const outerW = (level === 3 ? 13 : 10) + pulse;
-  const midW = level === 3 ? 8 : 6;
-  const coreW = level === 3 ? 4 : 3;
-  const topY = -10;
-  const startY = y - 18;
+  if (level < GAME_DINO_LASER.minLevel) return;
+  const L = GAME_DINO_LASER;
+  const lv = level === 3 ? 3 : 2;
+  const w = L.halfWidth[lv];
+  const c = L.color[lv];
+  const outerW = w.outer + Math.sin(elapsedMs * L.pulseRate) * L.pulseAmp;
+  const topY = L.topY;
+  const startY = y - L.startOffset;
   if (startY <= topY) return;
 
   ctx.save();
-  ctx.fillStyle = level === 3 ? 'rgba(56, 182, 255, 0.34)' : 'rgba(255, 118, 48, 0.36)';
+  ctx.fillStyle = c.glow;
   ctx.fillRect(x - outerW, topY, outerW * 2, startY - topY);
 
-  ctx.fillStyle = level === 3 ? '#5ec8ff' : '#ff8c42';
-  ctx.fillRect(x - midW, topY, midW * 2, startY - topY);
+  ctx.fillStyle = c.mid;
+  ctx.fillRect(x - w.mid, topY, w.mid * 2, startY - topY);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(x - coreW, topY, coreW * 2, startY - topY);
+  ctx.fillStyle = L.core;
+  ctx.fillRect(x - w.core, topY, w.core * 2, startY - topY);
 
   // 噴口衝擊光環
-  ctx.fillStyle = level === 3 ? 'rgba(180, 236, 255, 0.7)' : 'rgba(255, 224, 130, 0.7)';
+  ctx.fillStyle = c.ring;
   ctx.beginPath();
-  ctx.ellipse(x, startY, outerW * 1.15, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, startY, outerW * L.ringScale, L.ringRy, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }

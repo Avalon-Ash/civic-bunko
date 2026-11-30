@@ -39,7 +39,7 @@ export function biomeSpec(id: GameBiomeId) {
   return GAME_BIOMES.find((b) => b.id === id) ?? GAME_BIOMES[0]!;
 }
 
-export function propKindsForBiome(biomeId: GameBiomeId): readonly [SceneryKind, SceneryKind, SceneryKind] {
+function propKindsForBiome(biomeId: GameBiomeId): readonly [SceneryKind, SceneryKind, SceneryKind] {
   switch (biomeId) {
     case 'meadow':
       return ['tree', 'stump', 'flower'];

@@ -1,6 +1,6 @@
-// 背後視角模式（試玩，ADR 0028）的背影小貓與透視投影常數。俯視模式的小貓用 App 的 CatBody（GAME_SQUAD_ART，ADR 0027），
+// 背後視角（ADR 0028）的背影小貓、透視投影與場景常數。俯視模式的小貓用 App 的 CatBody（GAME_SQUAD_ART，ADR 0027），
 // 背後視角從後面看，要另外一套背影；畫法在 src/ui/game/catSprite.ts、投影在 src/ui/game/rendererBehind.ts。
-import type { GameSuitId } from '../types';
+import type { GameBehindBackdrop, GameBehindPropKind, GameBiomeId, GameSuitId } from '../types';
 import { GAME_PLAYER } from './game';
 
 export interface GameFurPalette {
@@ -134,9 +134,140 @@ export const GAME_BEHIND = {
   elevation: { bullet: 20, enemyShot: 16, pickup: 14, particle: 10 },
   /** 跟隨小貓在畫面上的深度壓縮：引擎裡排在領隊後面（y 大），畫的時候只往鏡頭靠一點，才不會蓋住領隊 */
   followerDepthK: 0.25,
-  /** 路兩邊的景物：每隔多遠一棵（引擎單位）、放在哪幾條 x 上、畫多大（俯視的景物本來就小，背後視角要放大才像路樹） */
-  props: { spacing: 90, sideX: [-150, -10, 370, 510] as const, scale: 2 },
-  sky: { light: ['#bfe7ff', '#eaf7ff'], dark: ['#141c2e', '#2a3550'] },
-  /** 地平線附近的霧：從地平線往下多高漸漸看清楚 */
-  fogPx: 46,
+  /**
+   * 路兩邊的景物（側面畫法）：每隔 spacing 一排，每排左右各有內外兩格，
+   * 每格有 presence 的機率放一個，x 在 bands 範圍內錯開，大小在 sizeRange 內變化
+   */
+  props: {
+    spacing: 64,
+    bands: [
+      [-320, -150],
+      [-90, 60],
+      [300, 450],
+      [510, 680],
+    ] as const,
+    presence: 0.82,
+    sizeRange: [0.7, 1.45] as const,
+    /** 每格再往跑道方向或外側隨機挪多少（引擎單位），左右才不會對稱成兩列 */
+    jitterY: 30,
+    /** 太靠近鏡頭（縮放×大小超過 maxScale）就不畫，免得貼著畫面邊緣的大樹搶走視線 */
+    maxScale: 2.1,
+  },
+  /** 地面小東西（草叢、小花、石子）：每隔 spacing 一排、每排幾個、畫多大；太遠（縮放小於 minScale）就不畫 */
+  scatter: { spacing: 22, perRow: 5, size: 0.72, minScale: 0.2, laneGap: 14 },
+  /** 跑道兩側一深一淺的路肩條紋（OutRun 那種），寬度（引擎單位） */
+  rumbleWidth: 10,
+  /** 路肩兩色：深的往描邊色混、淺的往白色混（夜裡少混一點），兩色才拉得開（盲評兩輪都說草原、森林、遺跡太淡） */
+  rumble: { darkMix: 0.3, lightMix: 0.6, lightMixDark: 0.25 },
+  /** 路面與路肩每一段條紋多長（引擎單位）；比地板格子短，近處才看得到好幾段在往前跑 */
+  stripeLen: 20,
+  /** 跑道路面：每格一深一淺交錯的混色量（往 pathShade 混） */
+  laneStripeMix: 0.28,
+  /** 地平線附近的霧：從地平線往下多高漸漸看清楚；霧色是天空底色往地面色混 fogMix（太白會像一條帶子） */
+  fogPx: 40,
+  fogMix: 0.45,
+  /** 地平線剪影：遠、近兩層的最高高度（px）與跟著領隊左右移動的視差係數 */
+  backdrop: { farPx: 54, nearPx: 34, farParallax: 0.06, nearParallax: 0.14, step: 4, rimPx: 1.6, rimMix: 0.5 },
+  /** 天空：太陽、月亮位置，雲與星星的數量 */
+  sky: {
+    sun: { x: 286, y: 54, r: 17, glow: 40 },
+    moon: { x: 290, y: 50, r: 13, bite: 0.55 },
+    clouds: 4,
+    cloudSpeed: 0.006,
+    stars: 36,
+    twinkleRate: 0.004,
+  },
+  /** 洞窟頂的岩層與鐘乳石（px） */
+  ceiling: { basePx: 26, dripPx: 46, period: 22 },
 } as const;
+
+interface LightDark {
+  light: string;
+  dark: string;
+}
+
+/** 背後視角各地貌的天空、剪影、景物配色與種類。景物的花、果實用地貌色票的 accent／accent2 */
+export interface GameBehindBiomeArt {
+  sky: { light: readonly [string, string]; dark: readonly [string, string] };
+  backdrop: GameBehindBackdrop;
+  far: LightDark;
+  near: LightDark;
+  /** 山頂的雪、松樹頂的雪 */
+  snow?: LightDark;
+  /** 洞窟頂（有才畫，也不畫太陽與雲） */
+  ceiling?: LightDark;
+  foliage: LightDark;
+  foliageHi: LightDark;
+  stone: LightDark;
+  stoneHi: LightDark;
+  /** 路邊景物與地面小東西的種類；同一種寫越多次越常出現 */
+  props: readonly GameBehindPropKind[];
+  scatter: readonly GameBehindPropKind[];
+}
+
+export const GAME_BEHIND_TRUNK: LightDark = { light: '#a8774f', dark: '#6e4c33' };
+
+export const GAME_BEHIND_BIOMES: Readonly<Record<GameBiomeId, GameBehindBiomeArt>> = {
+  meadow: {
+    sky: { light: ['#8fd3ff', '#e2f5ff'], dark: ['#121b36', '#30426b'] },
+    backdrop: 'hills',
+    far: { light: '#b9e0a6', dark: '#38566a' },
+    near: { light: '#86c96f', dark: '#1a3a28' },
+    foliage: { light: '#5fbf6a', dark: '#2f7a4a' },
+    foliageHi: { light: '#8fdc7f', dark: '#4a9a60' },
+    stone: { light: '#d8d2c4', dark: '#6f6a60' },
+    stoneHi: { light: '#f0ece2', dark: '#8d887c' },
+    props: ['tree', 'tree', 'tree', 'bush', 'bush', 'stump'],
+    scatter: ['flower', 'flower', 'tuft', 'tuft', 'rock'],
+  },
+  snow: {
+    sky: { light: ['#a9d6f5', '#f2faff'], dark: ['#0f1730', '#2a3962'] },
+    backdrop: 'peaks',
+    far: { light: '#c3d7ec', dark: '#34486f' },
+    near: { light: '#92b6d8', dark: '#283a5f' },
+    snow: { light: '#ffffff', dark: '#d2e2f4' },
+    foliage: { light: '#4f9f93', dark: '#2c5f63' },
+    foliageHi: { light: '#7cc4b4', dark: '#467f80' },
+    stone: { light: '#c6d4e2', dark: '#4f5f78' },
+    stoneHi: { light: '#eef4fa', dark: '#6b7c96' },
+    props: ['pine', 'pine', 'pine', 'crystal', 'rock'],
+    scatter: ['rock', 'tuft', 'crystal'],
+  },
+  cavern: {
+    sky: { light: ['#6f5caa', '#c7b8ee'], dark: ['#0f0b20', '#2a2150'] },
+    backdrop: 'crystals',
+    far: { light: '#c0b0ec', dark: '#463c86' },
+    near: { light: '#9c86d8', dark: '#2f2762' },
+    ceiling: { light: '#3a2d68', dark: '#0b0818' },
+    foliage: { light: '#8e78cc', dark: '#4a3c86' },
+    foliageHi: { light: '#b7a4ec', dark: '#6a5aaa' },
+    stone: { light: '#a79cc8', dark: '#4b4275' },
+    stoneHi: { light: '#cbc2e6', dark: '#655b94' },
+    props: ['crystal', 'crystal', 'stalagmite', 'stalagmite', 'mushroom'],
+    scatter: ['rock', 'mushroom', 'crystal'],
+  },
+  forest: {
+    sky: { light: ['#9fd9c4', '#e8f8ee'], dark: ['#0e1d1a', '#264238'] },
+    backdrop: 'treeline',
+    far: { light: '#8cc99a', dark: '#2f5a50' },
+    near: { light: '#549f6b', dark: '#122a20' },
+    foliage: { light: '#3f9a5c', dark: '#1f5a3a' },
+    foliageHi: { light: '#69bf7a', dark: '#2f7a50' },
+    stone: { light: '#c9c4b0', dark: '#5b5a4c' },
+    stoneHi: { light: '#e6e2d2', dark: '#77756a' },
+    props: ['pine', 'pine', 'tree', 'tree', 'mushroom', 'stump'],
+    scatter: ['tuft', 'tuft', 'mushroom', 'flower'],
+  },
+  ruins: {
+    sky: { light: ['#ffcf9a', '#fff2da'], dark: ['#1b1530', '#4a3550'] },
+    backdrop: 'mesa',
+    far: { light: '#ecc99c', dark: '#5e4656' },
+    near: { light: '#d6a979', dark: '#2a1f1a' },
+    foliage: { light: '#9fbf5f', dark: '#5a6a35' },
+    foliageHi: { light: '#c4dc80', dark: '#77894a' },
+    stone: { light: '#ecd3a4', dark: '#7a6447' },
+    stoneHi: { light: '#fbecc9', dark: '#957d5c' },
+    props: ['pillar', 'pillar', 'brokenPillar', 'brazier', 'rock', 'tuft'],
+    scatter: ['tuft', 'rock', 'rock'],
+  },
+};

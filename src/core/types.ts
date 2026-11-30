@@ -1009,6 +1009,25 @@ export type UICommand =
 
 // ── 圖卡小遊戲：貓咪史萊姆奪回戰（數值在 constants/game.ts；引擎在 src/game/，不進 World）──
 export type GameBiomeId = 'meadow' | 'snow' | 'cavern' | 'forest' | 'ruins';
+/** 關卡的視角：俯視（top）或從背後往前打（behind，ADR 0028）；由 buildGameStage 依卡片穩定挑選 */
+export type GameViewId = 'top' | 'behind';
+/** 背後視角的路邊景物（側面畫法，src/ui/game/sceneryBehind.ts；種類與顏色在 constants/gameBehind.ts） */
+export type GameBehindPropKind =
+  | 'tree'
+  | 'pine'
+  | 'bush'
+  | 'stump'
+  | 'flower'
+  | 'tuft'
+  | 'mushroom'
+  | 'crystal'
+  | 'stalagmite'
+  | 'pillar'
+  | 'brokenPillar'
+  | 'brazier'
+  | 'rock';
+/** 背後視角地平線剪影的形狀 */
+export type GameBehindBackdrop = 'hills' | 'peaks' | 'crystals' | 'treeline' | 'mesa';
 export type GameSuitId = 'dino' | 'cow' | 'tiger' | 'frog' | 'penguin' | 'bunny' | 'pajama';
 export type GamePhase =
   | 'intro'
@@ -1029,5 +1048,6 @@ export interface GameStage {
   title: string;
   hook: string;
   biome: GameBiomeId;
+  view: GameViewId;
   waves: readonly GameWaveBlueprint[];
 }
