@@ -1,9 +1,10 @@
 // 手繪繪本風 Canvas 2D 精靈圖庫：頂視小貓（無套裝＋7 套娃娃裝）、RPG 地形物件、史萊姆與漿果怪、套裝武器、膠囊與金幣。
-import { GAME_FUR_PALETTES, GAME_LINE_COLOR, GAME_SUIT_MAP } from '../../core/constants/game';
+import { GAME_LINE_COLOR, GAME_MONSTER_ART, GAME_SUIT_MAP } from '../../core/constants/game';
 import type { GameBiomeId, GameSuitId } from '../../core/types';
 import type { GameBullet, GameEnemy, GamePickup } from '../../game/engine';
 
 const LINE = GAME_LINE_COLOR;
+const MON = GAME_MONSTER_ART;
 
 export function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -129,374 +130,6 @@ function drawSuitEmblem(ctx: CanvasRenderingContext2D, suit: GameSuitId): void {
   ctx.restore();
 }
 
-const SUIT_BODY_COLORS: Readonly<Record<GameSuitId, string>> = {
-  dino: '#5fc778',
-  cow: '#fffdf9',
-  tiger: '#f5a43b',
-  frog: '#72d46a',
-  penguin: '#5ea8e6',
-  bunny: '#fff8f5',
-  pajama: '#b8a4f2',
-};
-
-const SUIT_TAIL_COLORS: Partial<Readonly<Record<GameSuitId, string>>> = {
-  tiger: '#f5a43b',
-  frog: '#72d46a',
-  pajama: '#a993eb',
-};
-
-/** 手繪頂視動作小貓（無套裝＋7 套娃娃裝）：朝上方推進、帶地面影子、擺動尾巴與小腳。 */
-export function drawTopDownCat(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  furId: string | undefined,
-  suit: GameSuitId | null,
-  elapsedMs: number,
-  isHurt: boolean,
-  reducedMotion = false,
-): void {
-  ctx.save();
-  if (isHurt && (reducedMotion || Math.floor(elapsedMs / 90) % 2 === 0)) {
-    ctx.globalAlpha = reducedMotion ? 0.65 : 0.55;
-  }
-
-  const pal = (furId ? GAME_FUR_PALETTES[furId] : undefined) ?? GAME_FUR_PALETTES.default!;
-  const waddle = reducedMotion ? 0 : Math.sin(elapsedMs * 0.015) * 2.2;
-  const wag = reducedMotion ? 0 : Math.sin(elapsedMs * 0.012) * 5;
-  const bob = reducedMotion ? 0 : Math.sin(elapsedMs * 0.01) * 1.4;
-
-  ctx.translate(x, y + bob);
-  ctx.scale(scale, scale);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // 地面柔和投影
-  ctx.fillStyle = 'rgba(42, 32, 24, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(0, 18, 22, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 受傷時的小汗滴提示
-  if (isHurt) {
-    ctx.fillStyle = '#8ad4ff';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(24, -14);
-    ctx.quadraticCurveTo(29, -8, 26, -5);
-    ctx.quadraticCurveTo(22, -5, 24, -14);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // 尾巴（依套裝或毛色）
-  if (suit === 'dino') {
-    ctx.fillStyle = '#5fc778';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(-5, 13);
-    ctx.quadraticCurveTo(wag * 0.5, 29, 4 + wag * 0.6, 26);
-    ctx.quadraticCurveTo(6, 17, 5, 13);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (suit === 'bunny') {
-    ctx.fillStyle = '#fff9f5';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(wag * 0.25, 18, 6.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else if (suit === 'cow') {
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(0, 14);
-    ctx.quadraticCurveTo(wag * 0.6, 22, wag * 0.9, 25);
-    ctx.stroke();
-    ctx.fillStyle = '#5a4636';
-    ctx.beginPath();
-    ctx.arc(wag * 0.9, 25, 3, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (suit === 'penguin') {
-    // 企鵝小圓尾（亮粉彩天藍）
-    ctx.fillStyle = '#5ea8e6';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.ellipse(0, 17, 6, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    const tailColor = (suit ? SUIT_TAIL_COLORS[suit] : undefined) ?? pal.patch;
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 7.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 14);
-    ctx.quadraticCurveTo(wag * 0.7, 22, wag * 0.85, 25);
-    ctx.stroke();
-    ctx.strokeStyle = tailColor;
-    ctx.lineWidth = 3.8;
-    ctx.stroke();
-  }
-
-  // 左右小腳掌／鰭／手
-  const pawColor = suit ? SUIT_BODY_COLORS[suit] : pal.fur;
-
-  ctx.fillStyle = pawColor;
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2.6;
-  if (suit === 'penguin') {
-    // 企鵝張開的小鰭
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(side * 19, 3 + side * waddle * 0.5, 6.5, 4, side * 0.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  } else {
-    // 前後左右可愛肉球手腳
-    const paws = [
-      { px: -15, py: -3 + waddle, rx: 5, ry: 6.5, rot: -0.3 },
-      { px: 15, py: -3 - waddle, rx: 5, ry: 6.5, rot: 0.3 },
-      { px: -11, py: 13 - waddle, rx: 5, ry: 5.5, rot: 0 },
-      { px: 11, py: 13 + waddle, rx: 5, ry: 5.5, rot: 0 },
-    ] as const;
-    for (const { px, py, rx, ry, rot } of paws) {
-      ctx.beginPath();
-      ctx.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
-
-  // 身體與頭套
-  const bodyFill = pawColor;
-  ctx.fillStyle = bodyFill;
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.ellipse(0, 6, 15.5, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // 頭（頂視圓潤大頭）
-  ctx.fillStyle = bodyFill;
-  ctx.beginPath();
-  ctx.ellipse(0, -6, 17, 14.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // 各套裝或原貓毛色的精緻細節
-  if (!suit) {
-    // 貓耳朵（朝上尖耳＋粉耳內）
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = pal.fur;
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(side * 5, -17);
-      ctx.lineTo(side * 15, -26);
-      ctx.lineTo(side * 16, -11);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = pal.ear;
-      ctx.beginPath();
-      ctx.moveTo(side * 8, -16);
-      ctx.lineTo(side * 13.5, -22);
-      ctx.lineTo(side * 14, -13);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // 頭頂與背上毛色斑塊／虎斑條紋
-    ctx.fillStyle = pal.patch;
-    ctx.beginPath();
-    ctx.ellipse(-5, -9, 6.5, 4.5, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(4, 6, 7.5, 5.5, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (suit === 'dino') {
-    // 恐龍噴火微光
-    ctx.fillStyle = '#ff6a3d';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-4, -20);
-    ctx.lineTo(0, -28);
-    ctx.lineTo(4, -20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 恐龍背鰭（三顆橘紅背刺）
-    for (const sy of [-9, -1, 7]) {
-      ctx.fillStyle = '#f2643d';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.ellipse(0, sy, 3.6, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // 頭套淺綠高光
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(-6, -10, 4.5, 2.5, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (suit === 'cow') {
-    // 乳牛彎角與耳朵
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = '#ffe9b8';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(side * 8, -17);
-      ctx.quadraticCurveTo(side * 14, -25, side * 7, -25);
-      ctx.quadraticCurveTo(side * 5, -21, side * 5, -17);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#f7c5cc';
-      ctx.beginPath();
-      ctx.ellipse(side * 16, -9, 5, 3, side * 0.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // 乳牛斑紋
-    ctx.fillStyle = '#4a3222';
-    ctx.beginPath();
-    ctx.ellipse(-6, -6, 5.5, 4, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(6, 6, 6, 4.5, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (suit === 'tiger') {
-    // 老虎圓耳朵
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = '#f5a43b';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(side * 13, -15, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // 老虎深棕條紋
-    ctx.strokeStyle = '#5a361a';
-    ctx.lineWidth = 2.6;
-    for (const sy of [-10, -4, 4, 10]) {
-      ctx.beginPath();
-      ctx.moveTo(-7, sy);
-      ctx.lineTo(-2, sy + 1);
-      ctx.moveTo(2, sy + 1);
-      ctx.lineTo(7, sy);
-      ctx.stroke();
-    }
-  } else if (suit === 'frog') {
-    // 青蛙頭頂兩顆鼓鼓大眼
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = '#72d46a';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(side * 9, -16, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(side * 9, -17, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = LINE;
-      ctx.beginPath();
-      ctx.arc(side * 9, -18, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (suit === 'penguin') {
-    // 亮粉彩企鵝裝：可愛小貓耳尖＋白色絨毛臉緣＋橘黃小嘴尖＋肚子白肚肚背線
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = '#5ea8e6';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(side * 6, -16);
-      ctx.lineTo(side * 14, -24);
-      ctx.lineTo(side * 15, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#fffdf9';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, -14.5, 10, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(0, 6, 8, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff9d47';
-    ctx.beginPath();
-    ctx.moveTo(-4, -18.5);
-    ctx.lineTo(0, -25);
-    ctx.lineTo(4, -18.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (suit === 'bunny') {
-    // 兩隻向後飄逸的長兔耳
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(side * 8, -11);
-      ctx.rotate(side * 0.22 + (reducedMotion ? 0 : Math.sin(elapsedMs * 0.012) * 0.06));
-      ctx.fillStyle = '#fff9f5';
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 9, 5, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffbfd0';
-      ctx.beginPath();
-      ctx.ellipse(0, 10, 2.6, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  } else if (suit === 'pajama') {
-    // 睡衣星星條紋與尖尖睡帽＋小毛球
-    ctx.fillStyle = '#fff4a8';
-    ctx.beginPath();
-    ctx.arc(-6, 5, 2.2, 0, Math.PI * 2);
-    ctx.arc(6, 8, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#8b73d6';
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-10, -8);
-    ctx.quadraticCurveTo(0, -16, 10, -8);
-    ctx.quadraticCurveTo(10, 8, 5 + wag * 0.4, 15);
-    ctx.quadraticCurveTo(-2, 10, -10, -8);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffe985';
-    ctx.beginPath();
-    ctx.arc(5 + wag * 0.4, 15, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
 
 export type SceneryKind = 'tree' | 'stump' | 'flower' | 'tuft' | 'mushroom' | 'crystal' | 'pillar' | 'brazier';
 
@@ -779,6 +412,12 @@ export function drawMonster(
   }
   ctx.closePath();
   ctx.fill();
+  // 果凍底側色帶（裁在身體裡面），再描外線蓋住接縫
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = MON.bottomBand.color;
+  ctx.fillRect(-r * 1.2, r * (0.84 - MON.bottomBand.heightK * 2), r * 2.4, r);
+  ctx.restore();
   ctx.stroke();
 
   // 粉紅漿果怪頭頂三葉嫩芽
@@ -814,9 +453,9 @@ export function drawMonster(
   }
 
   // 光澤反光點
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fillStyle = MON.highlight.color;
   ctx.beginPath();
-  ctx.ellipse(-r * 0.34, -r * 0.38, r * 0.17, r * 0.1, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(r * MON.highlight.xK, r * MON.highlight.yK, r * MON.highlight.rxK, r * MON.highlight.ryK, -0.5, 0, Math.PI * 2);
   ctx.fill();
 
   // 紅暈腮紅
@@ -849,24 +488,28 @@ export function drawMonster(
 
   // 史萊姆王珠寶皇冠
   if (enemy.kind === 'boss') {
-    ctx.fillStyle = '#ffd447';
+    // 三瓣鈍圓冠：先畫三顆圓球，再畫冠帶蓋住下半
+    const lobe = r * MON.crown.lobeK;
+    ctx.fillStyle = MON.crown.gold;
     ctx.strokeStyle = LINE;
     ctx.lineWidth = 2.6;
+    for (const [lx, ly] of [
+      [-r * 0.36, -r * 1.12],
+      [0, -r * 1.26],
+      [r * 0.36, -r * 1.12],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(lx, ly, lobe, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.beginPath();
-    ctx.moveTo(-17, -r * 0.84);
-    ctx.lineTo(-20, -r * 1.26);
-    ctx.lineTo(-8, -r * 1.04);
-    ctx.lineTo(0, -r * 1.34);
-    ctx.lineTo(8, -r * 1.04);
-    ctx.lineTo(20, -r * 1.26);
-    ctx.lineTo(17, -r * 0.84);
-    ctx.closePath();
+    drawRoundedRect(ctx, -r * 0.5, -r * 1.08, r, r * 0.26, 4);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = '#ff5a7a';
+    ctx.fillStyle = MON.crown.gem;
     ctx.beginPath();
-    ctx.arc(0, -r * 0.98, 2.8, 0, Math.PI * 2);
+    ctx.arc(0, -r * 0.95, 3, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

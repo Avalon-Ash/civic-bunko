@@ -78,9 +78,11 @@ export function GameHud({
         </button>
 
         <div className="cb-game-title-pill">
-          <strong className="cb-game-title">{title}</strong>
-          <span className="cb-game-dot">·</span>
-          <span className="cb-game-biome-name">{biomeName}</span>
+          {/* 窄版把地貌放到標題下面，標題才不會被截成「法律…」 */}
+          <span className="cb-game-title-stack">
+            <strong className="cb-game-title">{title}</strong>
+            <span className="cb-game-biome-name">{biomeName}</span>
+          </span>
           <span className="cb-game-squad-tag">🐱×{catCount}</span>
         </div>
 

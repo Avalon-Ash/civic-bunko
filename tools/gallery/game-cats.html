@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- 開發機看圖頁：戰場俯視小貓的七套裝＋毛色、深淺色（npm run dev 後開 /tools/gallery/game-cats.html?dark=1） -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game cats</title>
+    <style>
+      body { margin: 0; font: 13px sans-serif; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module">
+      import { drawTopDownCat } from '/src/ui/game/catSprite.ts';
+      import { GAME_PLAYER } from '/src/core/constants/game.ts';
+
+      const dark = new URLSearchParams(location.search).has('dark');
+      const SUITS = [null, 'dino', 'cow', 'tiger', 'frog', 'penguin', 'bunny', 'pajama'];
+      const FURS = [undefined, 'fur-orange', 'fur-black', 'fur-calico'];
+      const CELL = 120;
+      const ZOOM = 2;
+      const W = SUITS.length * CELL;
+      const H = (FURS.length + 2) * CELL;
+      const c = document.getElementById('c');
+      const dpr = 2;
+      c.width = W * dpr;
+      c.height = H * dpr;
+      c.style.width = `${W}px`;
+      c.style.height = `${H}px`;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = dark ? '#2b3a2c' : '#a9dd8a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = dark ? '#fff' : '#3c3445';
+      SUITS.forEach((suit, col) => {
+        FURS.forEach((fur, row) => {
+          drawTopDownCat(ctx, {
+            x: col * CELL + CELL / 2,
+            y: row * CELL + CELL / 2 + 8,
+            scale: GAME_PLAYER.leadScale * ZOOM,
+            furId: fur,
+            suit,
+            elapsedMs: 0,
+            index: 0,
+            dark,
+            reducedMotion: true,
+            hurt: false,
+            hurtRim: 0,
+          });
+        });
+        ctx.fillText(suit ?? 'none', col * CELL + 6, 14);
+        // 原尺寸（領隊＋跟隨）
+        const y0 = FURS.length * CELL + CELL / 2;
+        drawTopDownCat(ctx, { x: col * CELL + 40, y: y0, scale: GAME_PLAYER.leadScale, furId: undefined, suit, elapsedMs: 0, index: 0, dark, reducedMotion: true, hurt: false, hurtRim: 0 });
+        drawTopDownCat(ctx, { x: col * CELL + 85, y: y0 + 10, scale: GAME_PLAYER.optionScale, furId: 'fur-orange', suit, elapsedMs: 0, index: 1, dark, reducedMotion: true, hurt: false, hurtRim: 0 });
+        // 受傷剛開始
+        drawTopDownCat(ctx, { x: col * CELL + CELL / 2, y: (FURS.length + 1) * CELL + CELL / 2, scale: GAME_PLAYER.leadScale * 1.4, furId: undefined, suit, elapsedMs: 0, index: 0, dark, reducedMotion: true, hurt: true, hurtRim: 0.8 });
+      });
+      document.title = 'ready';
+    </script>
+  </body>
+</html>

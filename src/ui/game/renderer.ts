@@ -6,10 +6,12 @@ import {
   GAME_LINE_COLOR,
   GAME_PACING,
   GAME_PLAYER,
+  GAME_SCENERY_ART,
   GAME_VIEW,
 } from '../../core/constants/game';
 import type { GameBiomeId } from '../../core/types';
 import { getSquadPositions, type GameEnemy, type GamePickup, type GameState } from '../../game/engine';
+import { drawTopDownCat } from './catSprite';
 import { blitSurface, type CanvasSurface, type GameAssetCache } from './spriteCache';
 import {
   drawBiomeLandmark,
@@ -22,10 +24,17 @@ import {
   drawPickupSprite,
   drawProjectile,
   drawRoundedRect,
-  drawTopDownCat,
   drawTrailAccent,
   type SceneryKind,
 } from './sprites';
+
+/** 兩個 #rrggbb 依比例混色（k=0 回 a、k=1 回 b） */
+function mixHex(a: string, b: string, k: number): string {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ch = (shift: number) => Math.round(((pa >> shift) & 255) * (1 - k) + ((pb >> shift) & 255) * k);
+  return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
+}
 
 function biomeSpec(id: GameBiomeId) {
   return GAME_BIOMES.find((b) => b.id === id) ?? GAME_BIOMES[0]!;
@@ -106,7 +115,7 @@ function paintBiomeStrip(ctx: CanvasRenderingContext2D, biomeId: GameBiomeId, da
 
   // 40×40 棋盤格：360/40=9 欄、560/40=14 列（偶數列首尾完全無縫）
   const tileSize = 40;
-  ctx.fillStyle = pal.tile;
+  ctx.fillStyle = mixHex(pal.bg, pal.tile, GAME_SCENERY_ART.tileMix);
   for (let row = 0; row < H / tileSize; row += 1) {
     for (let col = 0; col < W / tileSize; col += 1) {
       if ((row + col) % 2 === 0) {
@@ -135,7 +144,7 @@ function paintBiomeStrip(ctx: CanvasRenderingContext2D, biomeId: GameBiomeId, da
   ctx.stroke();
 
   traceRoad();
-  ctx.strokeStyle = pal.lane;
+  ctx.strokeStyle = mixHex(pal.bg, pal.lane, GAME_SCENERY_ART.laneMix);
   ctx.lineWidth = 92;
   ctx.stroke();
   ctx.restore();
@@ -152,16 +161,15 @@ function paintBiomeStrip(ctx: CanvasRenderingContext2D, biomeId: GameBiomeId, da
     const sw = i % 2 === 0 ? 64 : 52;
     const sh = 38;
 
+    ctx.save();
+    ctx.globalAlpha = GAME_SCENERY_ART.stoneAlpha;
     ctx.fillStyle = pal.pathShade;
-    drawRoundedRect(ctx, waveX - sw / 2, py + 4, sw, sh, 12);
+    drawRoundedRect(ctx, waveX - sw / 2, py + 3, sw, sh, 12);
     ctx.fill();
-
     ctx.fillStyle = pal.path;
-    ctx.strokeStyle = 'rgba(74, 50, 34, 0.16)';
-    ctx.lineWidth = 1.4;
     drawRoundedRect(ctx, waveX - sw / 2, py, sw, sh, 12);
     ctx.fill();
-    ctx.stroke();
+    ctx.restore();
   }
 
   // 邊緣手繪景物（樹、木樁、晶簇、石柱）與草地碎花／三葉草／小蘑菇（首尾邊緣自動雙重繪製保無縫）
@@ -473,11 +481,25 @@ export function renderGameCanvas(
 
   // 1..5 隻頂視動作小貓小隊
   const isHurt = state.player.invulnMs > 0;
+  // 受傷剛開始那一下的護邊（無敵剛給滿時最亮）
+  const hurtElapsed = GAME_PLAYER.invulnMs - state.player.invulnMs;
+  const hurtRim = isHurt ? Math.max(0, 1 - hurtElapsed / GAME_JUICE.hurtRimMs) : 0;
   for (let i = squad.length - 1; i >= 0; i -= 1) {
     const pos = squad[i];
     if (!pos) continue;
-    const scale = i === 0 ? GAME_PLAYER.leadScale : GAME_PLAYER.optionScale;
-    drawTopDownCat(ctx, pos.x, pos.y, scale, baseFurs[i], state.player.suit, state.elapsedMs, isHurt, reducedMotion);
+    drawTopDownCat(ctx, {
+      x: pos.x,
+      y: pos.y,
+      scale: i === 0 ? GAME_PLAYER.leadScale : GAME_PLAYER.optionScale,
+      furId: baseFurs[i],
+      suit: state.player.suit,
+      elapsedMs: state.elapsedMs,
+      index: i,
+      dark,
+      reducedMotion,
+      hurt: isHurt && i === 0,
+      hurtRim: i === 0 ? hurtRim : 0,
+    });
   }
 
   // 開火的小閃光（貓頭上方、子彈出口）

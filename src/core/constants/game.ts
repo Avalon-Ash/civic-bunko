@@ -359,6 +359,69 @@ export const GAME_JUICE = {
   hurtRimMs: 180,
 } as const;
 
+/**
+ * 戰場上的俯視小貓（從斜後上方看、往畫面上方跑）：尺寸、線寬、步態都在這裡。
+ * 規格在 docs/plans/game-art.md §3；座標以每隻貓的位置為原點、+y 朝下，再乘 GAME_PLAYER 的 lead／optionScale。
+ */
+export const GAME_CAT_ART = {
+  lineOuter: 2.4,
+  lineInner: 1.2,
+  /** 深色模式在深色外線外再描一圈淺色護邊，暗色套裝才浮得出來 */
+  darkRim: '#f4e9dc',
+  darkRimExtra: 2,
+  shadow: { x: 0, y: 19, rx: 19, ry: 5, color: 'rgba(42, 32, 24, 0.16)' },
+  head: { x: 0, y: -9, rx: 22, ry: 15.5 },
+  body: { x: 0, y: 6, rx: 17, ry: 13 },
+  /** 只露兩隻後腳 */
+  foot: { x: 11, y: 16, r: 4.5 },
+  /** 耳朵三點（右邊；左邊鏡像）：耳根內、耳尖、耳根外 */
+  ear: { inner: [9, -16], tip: [16, -27], outer: [21, -13] },
+  tail: { from: [0, 14], ctrl: [2, 24], to: [8, 26], width: 5 },
+  gait: { periodMs: 360, staggerMs: 60, footPx: 1.5, tailPx: 3, bobPx: 1 },
+  highlight: 'rgba(255, 255, 255, 0.6)',
+  hurtRim: '#fff3d6',
+  hurtRimWidth: 6,
+  sweat: '#8ad4ff',
+} as const;
+
+/**
+ * 地貌降階（docs/plans/game-art.md §4）：背景退成襯底，貓、敵人、子彈先被看到。
+ * 混色比例是「往 tile／lane 色走多少」，0＝跟底色一樣、1＝原色。
+ */
+export const GAME_SCENERY_ART = {
+  tileMix: 0.35,
+  laneMix: 0.55,
+  /** 路上的踏石只留淡淡的形狀 */
+  stoneAlpha: 0.5,
+} as const;
+
+/** 史萊姆的果凍感（docs/plans/game-art.md §4）：底側深一點的色帶、單枚大高光 */
+export const GAME_MONSTER_ART = {
+  bottomBand: { color: 'rgba(60, 30, 40, 0.18)', heightK: 0.32 },
+  highlight: { color: 'rgba(255, 255, 255, 0.7)', xK: -0.36, yK: -0.42, rxK: 0.24, ryK: 0.13 },
+  crown: { gold: '#ffd447', gem: '#ff5a7a', lobeK: 0.2 },
+} as const;
+
+/** 套裝的背影配色：顏色照衣櫥 KIGURUMI（src/ui/kit/wardrobe/art.tsx）同一組 theme.css 色票 */
+export interface GameSuitBackColors {
+  main: string;
+  shade: string;
+  /** 第一眼辨認的特徵色（背鰭、斑、紋、月亮…） */
+  accent: string;
+  /** 第二特徵色（角、腳尖、絨尾…） */
+  extra: string;
+}
+
+export const GAME_SUIT_BACK: Readonly<Record<GameSuitId, GameSuitBackColors>> = {
+  dino: { main: '#8ccf86', shade: '#6cb468', accent: '#f6c94e', extra: '#c4ebd3' },
+  cow: { main: '#fff7e6', shade: '#eadcc4', accent: '#3c3445', extra: '#f3dca0' },
+  tiger: { main: '#f5a24b', shade: '#df8a33', accent: '#3c3445', extra: '#fff7e6' },
+  frog: { main: '#c3e36e', shade: '#a6c955', accent: '#fffdf9', extra: '#3c3445' },
+  penguin: { main: '#3b4a7a', shade: '#2e3b63', accent: '#fff7e6', extra: '#f6c94e' },
+  bunny: { main: '#ffd0da', shade: '#f2b6c4', accent: '#fff7e6', extra: '#ffffff' },
+  pajama: { main: '#cdb6ee', shade: '#b39ade', accent: '#f6c94e', extra: '#fff7e6' },
+};
+
 /** 援軍小貓（若家裡還沒領養滿 5 隻）預設毛色 */
 export const GAME_DEFAULT_FURS: readonly (ItemId | undefined)[] = [
   undefined,
