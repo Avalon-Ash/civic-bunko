@@ -1,5 +1,13 @@
 // Canvas 2D 合成渲染器：預烤無縫 RPG 地貌長條圖（含小橋流水、雪人冰湖、礦軌晶窟、苔木陽光、遺跡符文）、快取常用貼圖並搭配動態環境光塵。
-import { GAME_BIOMES, GAME_EFFECT_COLORS, GAME_LINE_COLOR, GAME_PLAYER, GAME_VIEW } from '../../core/constants/game';
+import {
+  GAME_BIOMES,
+  GAME_EFFECT_COLORS,
+  GAME_JUICE,
+  GAME_LINE_COLOR,
+  GAME_PACING,
+  GAME_PLAYER,
+  GAME_VIEW,
+} from '../../core/constants/game';
 import type { GameBiomeId } from '../../core/types';
 import { getSquadPositions, type GameEnemy, type GamePickup, type GameState } from '../../game/engine';
 import { blitSurface, type CanvasSurface, type GameAssetCache } from './spriteCache';
@@ -400,6 +408,14 @@ export function renderGameCanvas(
     if (entryAlpha <= 0.02) continue;
     ctx.save();
     ctx.globalAlpha = entryAlpha;
+    // 被打中：橫向撐開、縱向壓扁，跟著閃白一起縮回（以腳底為軸）
+    if (!reducedMotion && e.flashMs > 0) {
+      const k = (e.flashMs / GAME_PACING.flashMs) * GAME_JUICE.hitSquash;
+      const footY = e.y + e.radius * 0.8;
+      ctx.translate(e.x, footY);
+      ctx.scale(1 + k, 1 - k);
+      ctx.translate(-e.x, -footY);
+    }
     drawMonster(ctx, e, state.elapsedMs, reducedMotion, true);
     drawCachedMonsterNameplate(ctx, cache, e, dpr);
     ctx.restore();
@@ -419,6 +435,18 @@ export function renderGameCanvas(
       ctx.fillText(pt.text, pt.x, pt.y);
     } else if (pt.kind === 'coin') {
       drawCachedCoin(ctx, cache, pt.x, pt.y, pt.size, dpr);
+    } else if (pt.kind === 'star') {
+      // 命中點的四角星：一出現最大，很快縮掉
+      const k = pt.lifeMs / pt.maxLifeMs;
+      drawImpactStar(ctx, pt.x, pt.y, pt.size * (0.5 + k * 0.7), pt.color);
+    } else if (pt.kind === 'drop') {
+      ctx.fillStyle = pt.color;
+      ctx.strokeStyle = GAME_LINE_COLOR;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, pt.size * 0.8, pt.size, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     } else if (pt.kind === 'ring') {
       const progress = 1 - pt.lifeMs / pt.maxLifeMs;
       ctx.strokeStyle = pt.color;
@@ -452,6 +480,14 @@ export function renderGameCanvas(
     drawTopDownCat(ctx, pos.x, pos.y, scale, baseFurs[i], state.player.suit, state.elapsedMs, isHurt, reducedMotion);
   }
 
+  // 開火的小閃光（貓頭上方、子彈出口）
+  if (state.player.muzzleMs > 0 && state.phase === 'playing') {
+    const k = state.player.muzzleMs / GAME_JUICE.muzzleMs;
+    for (const pos of squad) {
+      drawImpactStar(ctx, pos.x, pos.y - 24, 4 + k * 5, GAME_EFFECT_COLORS.muzzle);
+    }
+  }
+
   // 套裝名稱標籤畫在小貓上層
   for (const p of state.pickups) {
     drawPickupLabel(ctx, p, state.elapsedMs);
@@ -459,4 +495,43 @@ export function renderGameCanvas(
 
   // 對戰時若無任何敵人，仍確保主角不會被蓋；此處完成單幀渲染
   ctx.restore();
+
+  // 全畫面閃光不跟著震（畫在震動的座標外）；減少動態時只留一半亮度
+  const flash = state.screenFlash;
+  if (flash && flash.ms > 0) {
+    ctx.save();
+    ctx.globalAlpha = (flash.ms / flash.maxMs) * flash.alpha * (reducedMotion ? 0.5 : 1);
+    if (flash.vignette) {
+      const cx = GAME_VIEW.width / 2;
+      const cy = GAME_VIEW.height / 2;
+      const g = ctx.createRadialGradient(cx, cy, GAME_VIEW.width * 0.32, cx, cy, GAME_VIEW.height * 0.62);
+      g.addColorStop(0, `${flash.color}00`); // 同色透明，漸層中段才不會發灰
+      g.addColorStop(1, flash.color);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = flash.color;
+    }
+    ctx.fillRect(0, 0, GAME_VIEW.width, GAME_VIEW.height);
+    ctx.restore();
+  }
+}
+
+/** 四角星火花（命中點、開火口） */
+function drawImpactStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  const inner = r * 0.32;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = GAME_LINE_COLOR;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (Math.PI / 4) * i - Math.PI / 2;
+    const rr = i % 2 === 0 ? r : inner;
+    const px = x + Math.cos(a) * rr;
+    const py = y + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }

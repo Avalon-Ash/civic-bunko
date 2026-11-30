@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GAME_LIMITS, GAME_PLAYER, GAME_VIEW } from '../core/constants/game';
+import { GAME_JUICE, GAME_LIMITS, GAME_PLAYER, GAME_VIEW } from '../core/constants/game';
 import { buildGameStage } from './cardStage';
 import {
   claimFragmentAndContinue,
@@ -154,6 +154,15 @@ test('getting hit triggers brief invulnerability without game over, and boss cle
   assert.equal(state.phase, 'playing');
   assert.equal(state.stats.hitsTaken, 1);
   assert.ok(state.player.invulnMs > 0);
+  // 被打到有打擊停頓與畫面閃光；停頓期間戰場不推進，結束後照常
+  assert.equal(state.hitstopMs, GAME_JUICE.hitstopMs.playerHit);
+  assert.ok(state.screenFlash);
+  const frozen = stepGame(state, {}, 16, () => 0.5);
+  assert.equal(frozen.player.invulnMs, state.player.invulnMs);
+  for (let i = 0; i < 20 && state.hitstopMs > 0; i += 1) {
+    state = stepGame(state, {}, 16, () => 0.5);
+  }
+  assert.equal(state.hitstopMs, 0);
 
   // 進入最終波收集知識卷軸 → 先進入 boss_clear 過場，再進入 victory_review
   state = {
@@ -277,4 +286,64 @@ test('claimFragmentAndContinue transitions cleanly to victory_review when no nex
   const fragmentAtLast: GameState = { ...state, phase: 'fragment', waveIndex: lastWaveIdx };
   const reviewed = claimFragmentAndContinue(fragmentAtLast);
   assert.equal(reviewed.phase, 'victory_review');
+});
+
+test('hit feedback: bullets knock minions back with an impact star; kills splat with falling drops', () => {
+  let state: GameState = startGame(createGameState(makeTwoWaveStage()));
+  const enemy = {
+    id: 900,
+    kind: 'minion' as const,
+    variant: 'slime' as const,
+    x: 180,
+    y: 200,
+    vx: 0,
+    vy: 0,
+    radius: 20,
+    hp: 100,
+    maxHp: 100,
+    label: '',
+    slowMs: 0,
+    flashMs: 0,
+    fireTimerMs: 99999,
+    phaseOffset: 0,
+    pattern: 'hover' as const,
+  };
+  const bullet = (id: number) => ({
+    id,
+    kind: 'paw' as const,
+    x: 180,
+    y: 200,
+    vx: 0,
+    vy: 0,
+    radius: 6,
+    damage: 1,
+    pierce: 1,
+    ageMs: 0,
+    maxAgeMs: 1000,
+    hitIds: [] as number[],
+    level: 1 as const,
+    spin: 0,
+  });
+  state = { ...state, player: { ...state.player, fireCooldownMs: 99999 }, enemies: [enemy], bullets: [bullet(901)] };
+  state = stepGame(state, {}, 16, () => 0.5);
+  const hit = state.enemies.find((e) => e.id === 900);
+  assert.ok(hit);
+  assert.ok(hit.flashMs > 0);
+  assert.ok(state.particles.some((p) => p.kind === 'star'));
+  // 小怪被打不停頓（子彈太密會一直卡）
+  assert.equal(state.hitstopMs, 0);
+
+  state = {
+    ...state,
+    enemies: state.enemies.map((e) => ({ ...e, hp: 1, x: 180, y: 200 })),
+    bullets: [bullet(902)],
+  };
+  state = stepGame(state, {}, 16, () => 0.5);
+  assert.equal(state.enemies.some((e) => e.id === 900), false);
+  const drops = state.particles.filter((p) => p.kind === 'drop');
+  assert.ok(drops.length > 0);
+  const before = drops[0]!.vy;
+  const later = stepGame(state, {}, 16, () => 0.5).particles.find((p) => p.kind === 'drop');
+  assert.ok(later && later.vy > before, '黏液滴要受重力往下掉');
+  assert.ok(state.particles.length <= GAME_LIMITS.maxParticles);
 });

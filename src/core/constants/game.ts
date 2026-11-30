@@ -310,6 +310,8 @@ export const GAME_FUR_PALETTES: Readonly<Record<string, GameFurPalette>> = {
 export const GAME_EFFECT_COLORS = {
   coin: '#ffd54a',
   bulletHit: '#ffe066',
+  /** 開火口的小閃光 */
+  muzzle: '#fffbe0',
   berryPop: '#ff96b8',
   slimePop: '#7be0ad',
   leaderClear: '#ffe07a',
@@ -317,6 +319,44 @@ export const GAME_EFFECT_COLORS = {
   enemyShotFill: '#e6496b',
   enemyShotShine: '#ffbfd0',
   enemyShotDarkRim: '#ffd6e2',
+} as const;
+
+/**
+ * 打擊與受擊手感（hit feedback）。依據：Vlambeer「The Art of Screenshake」、
+ * Juice it or lose it；射擊遊戲子彈很密，所以小怪只閃白＋擠壓＋碎片，
+ * 停頓（hitstop）與畫面閃光只留給打倒隊長、王與自己被打到。
+ */
+export const GAME_JUICE = {
+  /** 打擊停頓：整個戰場凍住的毫秒數（太短看不出、太長像卡頓，常見 40～160） */
+  hitstopMs: { eliteKill: 70, bossKill: 160, playerHit: 90 },
+  /** 被子彈打中往後退幾 px（王不退） */
+  knockbackPx: { minion: 3, elite: 1.2, boss: 0 },
+  /** 被打中時橫向撐開、縱向壓扁的比例（跟著 GAME_PACING.flashMs 縮回） */
+  hitSquash: 0.18,
+  /** 子彈命中點的星形火花 */
+  impactStar: { lifeMs: 130, size: 9 },
+  impactSparks: 3,
+  /** 史萊姆被打爆：火花、往下掉的黏液滴、擴散圈 */
+  splat: {
+    sparks: 8,
+    drops: 5,
+    dropGravity: 520,
+    ringSize: 18,
+    /** 隊長與王的碎片倍數 */
+    eliteScale: 1.6,
+    bossScale: 2.4,
+  },
+  /** 全畫面閃光（alpha 是最亮那一刻；reduced-motion 時減半） */
+  screenFlash: {
+    /** 被打到只紅四周（vignette），中間的貓和子彈保持看得清楚 */
+    playerHit: { ms: 220, color: '#ff4f7b', alpha: 0.55, vignette: true },
+    eliteKill: { ms: 140, color: '#fff6c8', alpha: 0.22, vignette: false },
+    bossKill: { ms: 320, color: '#ffffff', alpha: 0.6, vignette: false },
+  },
+  /** 開火時貓頭上的小閃光 */
+  muzzleMs: 70,
+  /** 受傷一開始領隊外圈的奶油色護邊淡出毫秒數（無敵期間貓本體一律不透明，docs/plans/game-art.md §3） */
+  hurtRimMs: 180,
 } as const;
 
 /** 援軍小貓（若家裡還沒領養滿 5 隻）預設毛色 */

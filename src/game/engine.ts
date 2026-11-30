@@ -3,6 +3,7 @@
 import {
   GAME_BASIC_WEAPON,
   GAME_EFFECT_COLORS,
+  GAME_JUICE,
   GAME_LIMITS,
   GAME_PACING,
   GAME_PLAYER,
@@ -90,7 +91,19 @@ export interface GameParticle {
   lifeMs: number;
   maxLifeMs: number;
   text?: string;
-  kind?: 'spark' | 'coin' | 'ring';
+  kind?: 'spark' | 'coin' | 'ring' | 'star' | 'drop';
+  /** 往下的重力（px/s²），黏液滴用 */
+  gravity?: number;
+}
+
+/** 全畫面閃光（受傷、打倒隊長與王） */
+export interface GameScreenFlash {
+  ms: number;
+  maxMs: number;
+  color: string;
+  alpha: number;
+  /** 只亮四周 */
+  vignette: boolean;
 }
 
 export type GameSfxEvent = 'pop' | 'powerup' | 'boss' | 'hit' | 'fragment' | 'meow';
@@ -113,6 +126,9 @@ export interface GameState {
   scrollY: number;
   shakeMs: number;
   shakeMag: number;
+  /** 打擊停頓剩幾毫秒：大於 0 時戰場不推進（GAME_JUICE.hitstopMs） */
+  hitstopMs: number;
+  screenFlash: GameScreenFlash | null;
   nextEntityId: number;
   player: {
     x: number;
@@ -122,6 +138,8 @@ export interface GameState {
     catCount: number;
     invulnMs: number;
     fireCooldownMs: number;
+    /** 剛開火的小閃光剩幾毫秒 */
+    muzzleMs: number;
     trail: Array<{ x: number; y: number }>;
   };
   enemies: GameEnemy[];
@@ -179,6 +197,8 @@ export function createGameState(stage: GameStage): GameState {
     scrollY: 0,
     shakeMs: 0,
     shakeMag: 0,
+    hitstopMs: 0,
+    screenFlash: null,
     nextEntityId: 1,
     player: {
       x: GAME_PLAYER.startX,
@@ -188,6 +208,7 @@ export function createGameState(stage: GameStage): GameState {
       catCount: 1,
       invulnMs: 0,
       fireCooldownMs: 0,
+      muzzleMs: 0,
       trail: [{ x: GAME_PLAYER.startX, y: GAME_PLAYER.startY }],
     },
     enemies: [],
@@ -582,6 +603,69 @@ function enforceParticleCap(state: GameState): void {
   }
 }
 
+type FlashSpec = (typeof GAME_JUICE.screenFlash)[keyof typeof GAME_JUICE.screenFlash];
+
+function startScreenFlash(state: GameState, spec: FlashSpec): void {
+  state.screenFlash = { ms: spec.ms, maxMs: spec.ms, color: spec.color, alpha: spec.alpha, vignette: spec.vignette };
+}
+
+function startHitstop(state: GameState, ms: number): void {
+  state.hitstopMs = Math.max(state.hitstopMs, ms);
+}
+
+function decayScreenFlash(flash: GameScreenFlash | null, dt: number): GameScreenFlash | null {
+  return flash && flash.ms > dt ? { ...flash, ms: flash.ms - dt } : null;
+}
+
+/** 子彈命中點：一顆短命的星形火花＋幾點碎火花 */
+function addImpact(state: GameState, x: number, y: number, rng: () => number): void {
+  state.particles.push({
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    size: GAME_JUICE.impactStar.size,
+    color: GAME_EFFECT_COLORS.bulletHit,
+    lifeMs: GAME_JUICE.impactStar.lifeMs,
+    maxLifeMs: GAME_JUICE.impactStar.lifeMs,
+    kind: 'star',
+  });
+  addBurst(state, x, y, GAME_EFFECT_COLORS.bulletHit, GAME_JUICE.impactSparks, rng);
+}
+
+/** 史萊姆被打爆：火花＋往下掉的黏液滴＋擴散圈；scale 給隊長與王放大 */
+function addSplat(state: GameState, x: number, y: number, color: string, scale: number, rng: () => number): void {
+  const { splat } = GAME_JUICE;
+  addBurst(state, x, y, color, Math.round(splat.sparks * scale), rng);
+  for (let i = 0; i < Math.round(splat.drops * scale); i += 1) {
+    const life = 520 + rng() * 260;
+    state.particles.push({
+      x: x + (rng() - 0.5) * 12 * scale,
+      y,
+      vx: (rng() - 0.5) * 150 * scale,
+      vy: -140 - rng() * 120,
+      size: (4 + rng() * 3) * Math.min(scale, 1.6),
+      color,
+      lifeMs: life,
+      maxLifeMs: life,
+      kind: 'drop',
+      gravity: splat.dropGravity,
+    });
+  }
+  state.particles.push({
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    size: splat.ringSize * scale,
+    color,
+    lifeMs: 280,
+    maxLifeMs: 280,
+    kind: 'ring',
+  });
+  enforceParticleCap(state);
+}
+
 function trimToCap<T>(arr: T[], max: number): void {
   if (arr.length > max) {
     arr.splice(0, arr.length - max);
@@ -611,6 +695,8 @@ function applyPlayerHit(state: GameState, rng: () => number, text: string): void
   state.stats.hitsTaken += 1;
   state.stats.combo = 0;
   state.events.push('hit');
+  startHitstop(state, GAME_JUICE.hitstopMs.playerHit);
+  startScreenFlash(state, GAME_JUICE.screenFlash.playerHit);
   addBurst(state, state.player.x, state.player.y, GAME_EFFECT_COLORS.playerHit, 6, rng, text);
 }
 
@@ -623,6 +709,7 @@ function advanceParticles(particles: GameParticle[], dt: number, dtSec: number):
       ...pt,
       x: pt.x + pt.vx * dtSec,
       y: pt.y + pt.vy * dtSec,
+      vy: pt.gravity ? pt.vy + pt.gravity * dtSec : pt.vy,
       lifeMs: nextLife,
     });
   }
@@ -685,6 +772,7 @@ function stepPlayerControl(state: GameState, input: GameInput, dtSec: number): v
   if (state.player.fireCooldownMs <= 0) {
     fireSquadWeapons(state);
     state.player.fireCooldownMs = fireInterval;
+    state.player.muzzleMs = GAME_JUICE.muzzleMs;
   }
 }
 
@@ -807,8 +895,9 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
         b.pierce -= 1;
         e.hp -= b.damage;
         e.flashMs = GAME_PACING.flashMs;
+        e.y -= GAME_JUICE.knockbackPx[e.kind];
         if (b.kind === 'ice') e.slowMs = GAME_PACING.slowDurationMs;
-        addBurst(state, b.x, b.y, GAME_EFFECT_COLORS.bulletHit, 4, rng);
+        addImpact(state, b.x, b.y, rng);
         if (e.hp <= 0) break;
       }
     }
@@ -825,7 +914,8 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
     if (e.kind === 'minion') {
       state.events.push('pop');
       const popColor = e.variant === 'berry' ? GAME_EFFECT_COLORS.berryPop : GAME_EFFECT_COLORS.slimePop;
-      addBurst(state, e.x, e.y, popColor, 6, rng, undefined, 2);
+      addSplat(state, e.x, e.y, popColor, 1, rng);
+      addBurst(state, e.x, e.y, popColor, 0, rng, undefined, 2);
       const needGuaranteed =
         !state.guaranteedSuitGiven &&
         state.waveIndex === 0 &&
@@ -847,6 +937,16 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
       state.events.push(isBoss ? 'boss' : 'powerup');
       state.shakeMs = isBoss ? GAME_PACING.bossShakeMs : GAME_PACING.eliteShakeMs;
       state.shakeMag = isBoss ? GAME_PACING.bossShakeMag : GAME_PACING.eliteShakeMag;
+      startHitstop(state, isBoss ? GAME_JUICE.hitstopMs.bossKill : GAME_JUICE.hitstopMs.eliteKill);
+      startScreenFlash(state, isBoss ? GAME_JUICE.screenFlash.bossKill : GAME_JUICE.screenFlash.eliteKill);
+      addSplat(
+        state,
+        e.x,
+        e.y,
+        isBoss ? GAME_EFFECT_COLORS.berryPop : GAME_EFFECT_COLORS.leaderClear,
+        isBoss ? GAME_JUICE.splat.bossScale : GAME_JUICE.splat.eliteScale,
+        rng,
+      );
       addBurst(state, e.x, e.y, GAME_EFFECT_COLORS.leaderClear, isBoss ? 22 : 14, rng, `${e.label} 奪回！`, isBoss ? 6 : 3);
       state.scrollDropped = true;
       state.enemyShots = [];
@@ -941,6 +1041,19 @@ export function stepGame(
   }
   const dtSec = dt / 1000;
 
+  // 打擊停頓：戰場凍住，只讓震動與閃光繼續退（時間照走，畫面上的晃動才不會定格）
+  if (prevState.hitstopMs > 0) {
+    return {
+      ...prevState,
+      elapsedMs: prevState.elapsedMs + dt,
+      hitstopMs: Math.max(0, prevState.hitstopMs - dt),
+      shakeMs: Math.max(0, prevState.shakeMs - dt),
+      shakeMag: prevState.shakeMs > dt ? prevState.shakeMag : 0,
+      screenFlash: decayScreenFlash(prevState.screenFlash, dt),
+      events: [],
+    };
+  }
+
   // 淺層拷貝可變陣列，維持函式純淨性與穩定測試輸出
   const state: GameState = {
     ...prevState,
@@ -948,10 +1061,12 @@ export function stepGame(
     scrollY: prevState.scrollY + GAME_PACING.scrollSpeed * dtSec,
     shakeMs: Math.max(0, prevState.shakeMs - dt),
     shakeMag: prevState.shakeMs > dt ? prevState.shakeMag : 0,
+    screenFlash: decayScreenFlash(prevState.screenFlash, dt),
     player: {
       ...prevState.player,
       invulnMs: Math.max(0, prevState.player.invulnMs - dt),
       fireCooldownMs: Math.max(0, prevState.player.fireCooldownMs - dt),
+      muzzleMs: Math.max(0, prevState.player.muzzleMs - dt),
       trail: [...prevState.player.trail],
     },
     enemies: prevState.enemies.map((e) => ({ ...e })),
@@ -1029,6 +1144,7 @@ export function stepBossClear(prevState: GameState, dtMs: number): GameState {
     ...prevState,
     elapsedMs: prevState.elapsedMs + dt,
     shakeMs: Math.max(0, prevState.shakeMs - dt),
+    screenFlash: decayScreenFlash(prevState.screenFlash, dt),
     bossClearMs: remaining,
     particles: advanceParticles(prevState.particles, dt, dtSec),
     events: [],
