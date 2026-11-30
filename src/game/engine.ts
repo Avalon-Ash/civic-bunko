@@ -279,7 +279,8 @@ export function getSquadPositions(state: GameState): Array<{ x: number; y: numbe
     const side = i % 2 === 1 ? -1 : 1;
     const rank = Math.ceil(i / 2);
     const defaultX = clamp(x + side * rank * 28, GAME_PLAYER.marginX, GAME_VIEW.width - GAME_PLAYER.marginX);
-    const defaultY = clamp(y + rank * 22, GAME_PLAYER.marginTop, GAME_VIEW.height - 20);
+    // 不低於領隊能到的最低線，免得被底部任務卡蓋住（五隻貓時第二排會掉到卡片後面）
+    const defaultY = clamp(y + rank * 22, GAME_PLAYER.marginTop, GAME_VIEW.height - GAME_PLAYER.marginBottom);
 
     if (trailPt) {
       const dist = Math.hypot(trailPt.x - x, trailPt.y - y);
@@ -916,7 +917,7 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
         b.pierce -= 1;
         e.hp -= b.damage;
         e.flashMs = GAME_PACING.flashMs;
-        e.y -= GAME_JUICE.knockbackPx[e.kind];
+        if (e.y > GAME_JUICE.knockbackMinY) e.y -= GAME_JUICE.knockbackPx[e.kind];
         if (e.hp > 0) state.events.push('impact');
         if (b.kind === 'ice') e.slowMs = GAME_PACING.slowDurationMs;
         addImpact(state, b.x, b.y, rng);

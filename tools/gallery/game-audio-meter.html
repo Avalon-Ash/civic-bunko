@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- 開發機量音量頁：把小遊戲配樂、事件音效、最密的混音與貓叫錄音用 OfflineAudioContext 算出來比 RMS／峰值
+     （npm run dev 後開 /tools/gallery/game-audio-meter.html；結果寫在 <pre id="out">，headless Chrome --dump-dom 讀）。
+     規格：docs/plans/game-art.md §5——配樂與各事件 RMS 比貓叫低 6 dB 以上，最密混音峰值比貓叫低 3 dB 以上。 -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game audio meter</title>
+  </head>
+  <body>
+    <pre id="out">running</pre>
+    <script type="module">
+      import { GAME_MUSIC, GAME_SFX } from '/src/core/constants/gameAudio.ts';
+      import { MEOW_CLIPS } from '/src/core/constants/sound.ts';
+      import { scheduleTones } from '/src/ui/sound.ts';
+      import { scheduleMusicBeat } from '/src/ui/game/gameAudio.ts';
+
+      const SR = 44100;
+      const db = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
+
+      /** 有效段：超過峰值 5% 的範圍（和貓叫錄音量法相同） */
+      function stats(buf) {
+        const d = buf.getChannelData(0);
+        let peak = 0;
+        for (const v of d) peak = Math.max(peak, Math.abs(v));
+        const th = peak * 0.05;
+        let a = 0;
+        let b = d.length - 1;
+        while (a < d.length && Math.abs(d[a]) < th) a++;
+        while (b > a && Math.abs(d[b]) < th) b--;
+        let sum = 0;
+        for (let i = a; i <= b; i++) sum += d[i] * d[i];
+        const rms = Math.sqrt(sum / Math.max(1, b - a + 1));
+        return { rms, peak };
+      }
+
+      async function render(sec, fill) {
+        const ac = new OfflineAudioContext(1, Math.ceil(sec * SR), SR);
+        await fill(ac);
+        return stats(await ac.startRendering());
+      }
+
+      const loopSec = (id) => (GAME_MUSIC[id].bars.length * 4 * 60) / GAME_MUSIC[id].bpm;
+      function scheduleTrack(ac, id, t0 = 0.02) {
+        const spec = GAME_MUSIC[id];
+        let t = t0;
+        for (let bar = 0; bar < spec.bars.length; bar++) {
+          for (let beat = 0; beat < 4; beat++) {
+            scheduleMusicBeat(ac, ac.destination, id, bar, beat, t);
+            t += 60 / spec.bpm;
+          }
+        }
+      }
+
+      const out = {};
+      // 貓叫：照 playMeow 的裁切與增益
+      const meows = [];
+      for (const clip of MEOW_CLIPS) {
+        const data = await (await fetch(`/src/ui/sounds/${clip.file}`)).arrayBuffer();
+        const r = await render(clip.duration + 0.05, async (ac) => {
+          const buf = await ac.decodeAudioData(data);
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const g = ac.createGain();
+          g.gain.value = clip.gain;
+          src.connect(g).connect(ac.destination);
+          src.start(0, clip.offset, clip.duration);
+        });
+        meows.push({ file: clip.file, ...r });
+      }
+      const meowRms = Math.min(...meows.map((m) => m.rms));
+      const meowPeak = Math.min(...meows.map((m) => m.peak));
+      out.meow = { minRms: meowRms, minPeak: meowPeak, clips: meows };
+
+      out.music = {};
+      for (const id of Object.keys(GAME_MUSIC)) {
+        const r = await render(loopSec(id) + 1, (ac) => scheduleTrack(ac, id));
+        out.music[id] = { ...r, dbUnderMeowRms: db(meowRms) - db(r.rms) };
+      }
+      out.sfx = {};
+      for (const [id, spec] of Object.entries(GAME_SFX)) {
+        const r = await render(1, (ac) => scheduleTones(ac, spec.tones, 0.02, ac.destination));
+        out.sfx[id] = { ...r, dbUnderMeowRms: db(meowRms) - db(r.rms) };
+      }
+      // 最密：王戰配樂＋射擊每 180ms＋打爆每 100ms（遊戲裡的冷卻下限）＋偶爾被打
+      const denseSec = loopSec('boss');
+      const dense = await render(denseSec + 1, (ac) => {
+        scheduleTrack(ac, 'boss');
+        for (let t = 0.02; t < denseSec; t += GAME_SFX.shoot.cooldownMs / 1000) scheduleTones(ac, GAME_SFX.shoot.tones, t, ac.destination);
+        for (let t = 0.05; t < denseSec; t += GAME_SFX.pop.cooldownMs / 1000) scheduleTones(ac, GAME_SFX.pop.tones, t, ac.destination);
+        for (let t = 1; t < denseSec; t += 2) scheduleTones(ac, GAME_SFX.hit.tones, t, ac.destination);
+      });
+      out.densest = { ...dense, dbUnderMeowPeak: db(meowPeak) - db(dense.peak), dbUnderMeowRms: db(meowRms) - db(dense.rms) };
+      document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+      document.title = 'done';
+    </script>
+  </body>
+</html>

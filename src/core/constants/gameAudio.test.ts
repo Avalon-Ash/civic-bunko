@@ -31,7 +31,10 @@ test('game sounds stay at least 6 dB under the meow clips (docs/plans/game-art.m
     GAME_AUDIO_MIX.kickGain,
     ...Object.values(GAME_SFX).flatMap((s) => s.tones.map((t) => t.gain)),
   ];
-  // 單一個音的峰值都要在上限附近以下（音會衰減，實際 RMS 更低）；最大的不超過上限的 1.6 倍
+  // 單一個音的峰值都要在上限附近以下（音會衰減，實際 RMS 更低）；最大的不超過上限的 1.6 倍。
+  // 這個倍數的依據：2026-11-30 用 tools/gallery/game-audio-meter.html 離線算出，這組增益下
+  // 配樂 RMS 比貓叫低 15.8–16.5 dB、各音效低 11.3–19.7 dB、最密混音峰值低 6.6 dB，都過 §5 門檻；
+  // 調增益前先重跑那一頁，不要只靠這條測試。
   for (const p of peaks) assert.ok(p <= limitPeak * 1.6, `peak ${p} > ${limitPeak * 1.6}`);
   assert.ok(GAME_AUDIO_MIX.melodyGain <= limitPeak, 'melody must stay under the meow');
 });

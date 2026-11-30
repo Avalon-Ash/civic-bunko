@@ -7,10 +7,10 @@ import {
   noteHz,
   type GameSfxName,
   type GameTrackId,
-} from '../../core/constants/gameAudio';
-import { SOUND_FLOOR } from '../../core/constants/sound';
-import type { GameSfxEvent } from '../../game/engine';
-import { playSound, runningAudio, scheduleTones } from '../sound';
+} from "../../core/constants/gameAudio";
+import { SOUND_FLOOR } from "../../core/constants/sound";
+import type { GameSfxEvent } from "../../game/engine";
+import { playSound, runningAudio, scheduleTones } from "../sound";
 
 export interface GameAudio {
   /** 播這一格的事件音效（已經在外面確認音效開著） */
@@ -28,6 +28,74 @@ interface Bus {
 
 function isSfxName(ev: GameSfxEvent): ev is GameSfxEvent & GameSfxName {
   return ev in GAME_SFX;
+}
+
+/**
+ * 排一段配樂的某一拍（旋律、第 1／3 拍低音、王戰頭拍木鼓）。遊戲裡的排程與離線量音量
+ * （tools/gallery/game-audio-meter.html）共用這一份，量到的就是實際播的。
+ */
+export function scheduleMusicBeat(
+  ac: BaseAudioContext,
+  dest: AudioNode,
+  trackId: GameTrackId,
+  bar: number,
+  beat: number,
+  t: number,
+): void {
+  const spec = GAME_MUSIC[trackId];
+  const cur = spec.bars[bar];
+  if (!cur) return;
+  const beatSec = 60 / spec.bpm;
+  const note = cur.melody[beat];
+  if (note && note !== "-") {
+    scheduleTones(
+      ac,
+      [
+        {
+          wave: "triangle",
+          from: noteHz(note),
+          at: 0,
+          dur: beatSec * MIX.melodyLenBeats,
+          gain: MIX.melodyGain,
+        },
+      ],
+      t,
+      dest,
+    );
+  }
+  if (beat === 0 || beat === 2) {
+    scheduleTones(
+      ac,
+      [
+        {
+          wave: "triangle",
+          from: noteHz(beat === 0 ? cur.root : cur.fifth),
+          at: 0,
+          dur: beatSec * MIX.bassLenBeats,
+          gain: MIX.bassGain,
+        },
+      ],
+      t,
+      dest,
+    );
+  }
+  if (spec.kick && beat === 0) {
+    scheduleTones(
+      ac,
+      [
+        {
+          wave: "sine",
+          from: 180,
+          to: 110,
+          at: 0,
+          dur: 0.12,
+          gain: MIX.kickGain,
+        },
+      ],
+      t,
+      dest,
+    );
+  }
 }
 
 export function createGameAudio(): GameAudio {
@@ -67,39 +135,7 @@ export function createGameAudio(): GameAudio {
   };
 
   const scheduleBeat = (b: Bus, t: number): void => {
-    if (!track) return;
-    const spec = GAME_MUSIC[track];
-    const cur = spec.bars[bar];
-    if (!cur) return;
-    const beatSec = 60 / spec.bpm;
-    const note = cur.melody[beat];
-    if (note && note !== '-') {
-      scheduleTones(
-        b.ac,
-        [{ wave: 'triangle', from: noteHz(note), at: 0, dur: beatSec * MIX.melodyLenBeats, gain: MIX.melodyGain }],
-        t,
-        b.music,
-      );
-    }
-    if (beat === 0 || beat === 2) {
-      scheduleTones(
-        b.ac,
-        [
-          {
-            wave: 'triangle',
-            from: noteHz(beat === 0 ? cur.root : cur.fifth),
-            at: 0,
-            dur: beatSec * MIX.bassLenBeats,
-            gain: MIX.bassGain,
-          },
-        ],
-        t,
-        b.music,
-      );
-    }
-    if (spec.kick && beat === 0) {
-      scheduleTones(b.ac, [{ wave: 'sine', from: 180, to: 110, at: 0, dur: 0.12, gain: MIX.kickGain }], t, b.music);
-    }
+    if (track) scheduleMusicBeat(b.ac, b.music, track, bar, beat, t);
   };
 
   const advance = (): void => {
@@ -122,7 +158,8 @@ export function createGameAudio(): GameAudio {
     const now = b.ac.currentTime;
     if (nextTime === 0 || nextTime < now) {
       // 起拍或落後（剛醒、剛換段）：從當下接著排，不補舊拍
-      nextTime = now + 0.05 + (nextTime === 0 ? GAME_MUSIC[track].delayMs / 1000 : 0);
+      nextTime =
+        now + 0.05 + (nextTime === 0 ? GAME_MUSIC[track].delayMs / 1000 : 0);
     }
     while (!done && nextTime < now + MIX.lookaheadSec) {
       scheduleBeat(b, nextTime);
@@ -140,14 +177,14 @@ export function createGameAudio(): GameAudio {
       const now = performance.now();
       const at = b.ac.currentTime;
       // 同一格打爆了就不再響「打中」
-      const killed = events.includes('pop') || events.includes('boss');
+      const killed = events.includes("pop") || events.includes("boss");
       for (const ev of events) {
-        if (ev === 'meow') {
-          playSound('meow', false);
+        if (ev === "meow") {
+          playSound("meow", false);
           continue;
         }
         if (!isSfxName(ev)) continue;
-        if (ev === 'impact' && killed) continue;
+        if (ev === "impact" && killed) continue;
         const spec = GAME_SFX[ev];
         if (now - (lastAt.get(ev) ?? -Infinity) < spec.cooldownMs) continue;
         if (spec.dense) {

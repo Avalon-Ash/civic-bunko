@@ -387,8 +387,9 @@ function CardShooterSession({
     audioRef.current?.sfx(events);
   }, []);
 
-  // 配樂跟著階段走：開場、遊玩、王戰、過關；暫停、讀碎片、關掉音效時停
-  const isBossWave = stage.waves[hud.waveIndex]?.isBoss ?? false;
+  // 配樂跟著階段走：開場、遊玩、王戰（王真的出場後）、過關；暫停、讀碎片、關掉音效時停
+  const isBossWave =
+    (stage.waves[hud.waveIndex]?.isBoss ?? false) && (hud.missionStage === 'boss' || hud.missionStage === 'scroll');
   useEffect(() => {
     const track: GameTrackId | null = !isSoundEnabled
       ? null

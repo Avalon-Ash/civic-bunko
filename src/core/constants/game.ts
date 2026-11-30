@@ -12,9 +12,11 @@ export const GAME_LINE_COLOR = '#4a3222';
 
 export const GAME_PLAYER = {
   startX: 180,
-  startY: 432,
+  /** 起點：領隊加兩排跟隨（每排 +22）都要在底部任務卡上緣（≈ height − marginBottom）之上 */
+  startY: 404,
   marginX: 34,
   marginTop: 84,
+  /** 領隊最低能到哪：底部任務卡蓋住的高度；跟隨貓的預設隊形也不低於這條線 */
   marginBottom: 94,
   radius: 20,
   maxCats: 5,
@@ -330,8 +332,12 @@ export const GAME_EFFECT_COLORS = {
 export const GAME_JUICE = {
   /** 打擊停頓：整個戰場凍住的毫秒數（太短看不出、太長像卡頓，常見 40～160） */
   hitstopMs: { eliteKill: 70, bossKill: 160, playerHit: 90 },
-  /** 被子彈打中往後退幾 px（王不退） */
-  knockbackPx: { minion: 3, elite: 1.2, boss: 0 },
+  /**
+   * 被子彈打中往後退幾 px。隊長和王不退：牠們在定位高度以上只會往下走、不左右移，被連續打退會卡住。
+   * 小怪在 knockbackMinY 以上也不退，免得被推回畫面上緣的淡入區（renderer 在 y≈72 以上把敵人畫淡）。
+   */
+  knockbackPx: { minion: 3, elite: 0, boss: 0 },
+  knockbackMinY: 110,
   /** 被打中時橫向撐開、縱向壓扁的比例（跟著 GAME_PACING.flashMs 縮回） */
   hitSquash: 0.18,
   /** 子彈命中點的星形火花 */

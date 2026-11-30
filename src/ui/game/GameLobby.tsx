@@ -41,6 +41,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
       }),
     [cards],
   );
+  // 「看過」讀的是圖卡看過（打贏遊戲也會標看過），不另記小遊戲通關（ADR 0026）
   const cleared = cards.filter((card) => card.seen).length;
 
   useEffect(() => {
@@ -74,7 +75,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
             ◀ {GAME_EXIT_LABEL.toCards}
           </Button>
           <span className="cb-game-lobby-count cb-num-tabular">
-            已奪回 {cleared}/{cards.length}
+            看過 {cleared}/{cards.length}
           </span>
         </div>
 
@@ -123,7 +124,7 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
                     <span className="cb-game-lobby-sub">
                       {card.subjectShort ? `${card.subjectShort} · ` : ''}
                       {waves - 1} 層重點＋史萊姆王
-                      {card.seen ? ' · ✓ 已奪回' : ''}
+                      {card.seen ? ' · ✓ 看過' : ''}
                     </span>
                   </span>
                   <span className="cb-game-lobby-go" aria-hidden="true">
