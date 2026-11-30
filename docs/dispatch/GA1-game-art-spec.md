@@ -1,5 +1,7 @@
 # GA1：小遊戲「貓咪史萊姆奪回戰」美術與音樂音效設定（只讀，出設定書）
 
+> 2026-11-30：她的 Gemini 版截圖（`docs/reference/game-art/hers/`）已依使用者要求從 repo 移除，本文提到 `hers/` 的地方只剩文字描述。
+
 派給：Codex `gpt-6.2-sol`／medium，`task`（只讀）。成品是你的最後回覆全文（Markdown），主席存成 `docs/plans/game-art.md`。
 
 ## 目標
