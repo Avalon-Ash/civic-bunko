@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter-roll',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰：翻滾閃避、看得到小貓的臉',
+    items: [
+      '雙擊戰場（電腦按 X）小貓會翻滾閃避，翻滾時子彈打不到；翻到一半看得到牠的臉',
+      '換套裝或升級時全隊一起翻一圈；平常領隊偶爾會回頭偷看',
+      '帶頭的那隻比較大、頭兩邊有小翅膀，跟後面跟著的小貓分得出來',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter-polish',
     date: '2026-11-30',
     title: '史萊姆奪回戰變好看、有音樂了',
