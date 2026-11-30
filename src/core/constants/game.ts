@@ -1,0 +1,382 @@
+// SSOT：圖卡小遊戲「貓咪史萊姆奪回戰」的數值、場景色票、毛色表與套裝武器規格（ADR 0026）。
+import type { GameBiomeId, GameSuitId, ItemId, Outfit } from '../types';
+
+/** 邏輯戰場座標系（與實際螢幕寬高比無關，畫面依此等比縮放） */
+export const GAME_VIEW = {
+  width: 360,
+  height: 560,
+} as const;
+
+/** 繪本貼紙風統一暖深棕描邊色 */
+export const GAME_LINE_COLOR = '#4a3222';
+
+export const GAME_PLAYER = {
+  startX: 180,
+  startY: 432,
+  marginX: 34,
+  marginTop: 84,
+  marginBottom: 94,
+  radius: 20,
+  maxCats: 5,
+  trailCapacity: 120,
+  trailGap: 14,
+  invulnMs: 1400,
+  /** 觸控拖曳時小貓往手指上方偏一點，不會被大拇指蓋住 */
+  touchLiftY: 44,
+  keySpeed: 295,
+  /** 頂視小貓在邏輯座標裡的繪製縮放比例（1＝約 56px 寬，占場寬約 16%） */
+  leadScale: 1,
+  optionScale: 0.88,
+} as const;
+
+export interface GameBiomePalette {
+  bg: string;
+  tile: string;
+  lane: string;
+  path: string;
+  pathShade: string;
+  border: string;
+  borderHi: string;
+  accent: string;
+  accent2: string;
+}
+
+export interface GameBiomeSpec {
+  id: GameBiomeId;
+  name: string;
+  light: GameBiomePalette;
+  dark: GameBiomePalette;
+}
+
+export const GAME_BIOMES: readonly GameBiomeSpec[] = [
+  {
+    id: 'meadow',
+    name: '翠綠草原',
+    light: {
+      bg: '#9fe070',
+      tile: '#8fd462',
+      lane: '#b9eb8c',
+      path: '#f3e0bb',
+      pathShade: '#d8be90',
+      border: '#5faf69',
+      borderHi: '#80ce86',
+      accent: '#ff96b2',
+      accent2: '#ffe57a',
+    },
+    dark: {
+      bg: '#2c5c3e',
+      tile: '#244e34',
+      lane: '#356d49',
+      path: '#8c7856',
+      pathShade: '#69583c',
+      border: '#1c402a',
+      borderHi: '#2a5a3c',
+      accent: '#ff9eb8',
+      accent2: '#ffe27a',
+    },
+  },
+  {
+    id: 'snow',
+    name: '飄雪冰原',
+    light: {
+      bg: '#daf2ff',
+      tile: '#c8e8fa',
+      lane: '#eef9ff',
+      path: '#ffffff',
+      pathShade: '#b8d9ef',
+      border: '#6aa9d4',
+      borderHi: '#95caf0',
+      accent: '#5caae6',
+      accent2: '#ffd86b',
+    },
+    dark: {
+      bg: '#234263',
+      tile: '#1c3754',
+      lane: '#2c5178',
+      path: '#8db4d4',
+      pathShade: '#658cad',
+      border: '#172d47',
+      borderHi: '#24446b',
+      accent: '#8cd0ff',
+      accent2: '#ffe38c',
+    },
+  },
+  {
+    id: 'cavern',
+    name: '水晶洞窟',
+    light: {
+      bg: '#d9ccf6',
+      tile: '#c9b8ec',
+      lane: '#eae2fc',
+      path: '#f6f1fd',
+      pathShade: '#baa8e0',
+      border: '#7d66b8',
+      borderHi: '#9e88d9',
+      accent: '#ff8fd8',
+      accent2: '#7ce8ff',
+    },
+    dark: {
+      bg: '#2d2552',
+      tile: '#251e45',
+      lane: '#393066',
+      path: '#6b5da1',
+      pathShade: '#50447d',
+      border: '#1c1638',
+      borderHi: '#2c2454',
+      accent: '#ff9ee0',
+      accent2: '#87e9ff',
+    },
+  },
+  {
+    id: 'forest',
+    name: '迷霧密林',
+    light: {
+      bg: '#8dd896',
+      tile: '#7ccb85',
+      lane: '#aee6b2',
+      path: '#efe0be',
+      pathShade: '#cfb88a',
+      border: '#4d9d6b',
+      borderHi: '#6cbd88',
+      accent: '#f06e63',
+      accent2: '#ffe680',
+    },
+    dark: {
+      bg: '#214d3b',
+      tile: '#1b4031',
+      lane: '#295e48',
+      path: '#7d6e52',
+      pathShade: '#5c503a',
+      border: '#143326',
+      borderHi: '#1f4a38',
+      accent: '#ff877c',
+      accent2: '#ffe88c',
+    },
+  },
+  {
+    id: 'ruins',
+    name: '古老遺跡',
+    light: {
+      bg: '#f5e0b0',
+      tile: '#ebd29b',
+      lane: '#fbf0ce',
+      path: '#fff8e6',
+      pathShade: '#d8bd88',
+      border: '#c79458',
+      borderHi: '#e3b377',
+      accent: '#54b4c9',
+      accent2: '#ff9666',
+    },
+    dark: {
+      bg: '#4e3c28',
+      tile: '#413221',
+      lane: '#5e4830',
+      path: '#947c58',
+      pathShade: '#705c3f',
+      border: '#332619',
+      borderHi: '#4a3724',
+      accent: '#73d4e8',
+      accent2: '#ffad85',
+    },
+  },
+] as const;
+
+export interface GameSuitSpec {
+  id: GameSuitId;
+  name: string;
+  weaponName: string;
+  badge: string;
+  accent: string;
+  outfit: Outfit;
+  fireMs: number;
+  bulletSpeed: number;
+  damage: number;
+}
+
+export const GAME_SUITS: readonly GameSuitSpec[] = [
+  {
+    id: 'dino',
+    name: '恐龍裝',
+    weaponName: '烈焰雷射',
+    badge: '🔥',
+    accent: '#ef6345',
+    outfit: { 'head-top': 'dino-hood', body: 'dino-suit', 'face-low': 'fire-breath' },
+    fireMs: 245,
+    bulletSpeed: 545,
+    damage: 1.55,
+  },
+  {
+    id: 'cow',
+    name: '乳牛裝',
+    weaponName: '迴旋大斧',
+    badge: '🪓',
+    accent: '#9a7456',
+    outfit: { 'head-top': 'cow-hood', body: 'cow-suit', 'face-low': 'grass-stalk' },
+    fireMs: 350,
+    bulletSpeed: 395,
+    damage: 2.35,
+  },
+  {
+    id: 'tiger',
+    name: '老虎裝',
+    weaponName: '虎爪散彈',
+    badge: '⚡',
+    accent: '#f59f3d',
+    outfit: { 'head-top': 'tiger-hood', body: 'tiger-suit', 'face-low': 'tiger-fang' },
+    fireMs: 265,
+    bulletSpeed: 505,
+    damage: 1.0,
+  },
+  {
+    id: 'frog',
+    name: '青蛙裝',
+    weaponName: '追蹤泡泡',
+    badge: '🫧',
+    accent: '#59bf7d',
+    outfit: { 'head-top': 'frog-hood', body: 'frog-suit', 'face-low': 'frog-bubble' },
+    fireMs: 300,
+    bulletSpeed: 345,
+    damage: 1.35,
+  },
+  {
+    id: 'penguin',
+    name: '企鵝裝',
+    weaponName: '冷凍冰錐',
+    badge: '❄️',
+    accent: '#5bb2eb',
+    outfit: { 'head-top': 'penguin-hood', body: 'penguin-suit', 'face-low': 'popsicle' },
+    fireMs: 220,
+    bulletSpeed: 560,
+    damage: 1.1,
+  },
+  {
+    id: 'bunny',
+    name: '兔子裝',
+    weaponName: '巨型紅蘿蔔',
+    badge: '🥕',
+    accent: '#f58442',
+    outfit: { 'head-top': 'bunny-hood', body: 'bunny-suit', 'face-low': 'carrot' },
+    fireMs: 200,
+    bulletSpeed: 570,
+    damage: 1.25,
+  },
+  {
+    id: 'pajama',
+    name: '連身睡衣',
+    weaponName: 'Zzz 波動環',
+    badge: '💫',
+    accent: '#9882de',
+    outfit: { 'head-top': 'pajama-hood', body: 'pajama-suit', 'face-low': 'pacifier' },
+    fireMs: 330,
+    bulletSpeed: 385,
+    damage: 1.4,
+  },
+] as const;
+
+export const GAME_SUIT_MAP: Readonly<Record<GameSuitId, GameSuitSpec>> = Object.fromEntries(
+  GAME_SUITS.map((s) => [s.id, s]),
+) as Record<GameSuitId, GameSuitSpec>;
+
+export const GAME_BASIC_WEAPON = {
+  name: '肉球彈',
+  fireMs: 265,
+  bulletSpeed: 495,
+  damage: 1.0,
+  maxLevel: 3,
+} as const;
+
+export interface GameFurPalette {
+  fur: string;
+  patch: string;
+  ear: string;
+}
+
+/** 對照 src/theme.css 的小貓毛色，供 Canvas 頂視小貓使用 */
+export const GAME_FUR_PALETTES: Readonly<Record<string, GameFurPalette>> = {
+  default: { fur: '#fffdf9', patch: '#c9ad94', ear: '#f3c3c4' },
+  'fur-orange': { fur: '#ffe2bf', patch: '#ef9f55', ear: '#f3c3c4' },
+  'fur-gray': { fur: '#eceae8', patch: '#9d9894', ear: '#f3c3c4' },
+  'fur-black': { fur: '#4b4249', patch: '#2e282d', ear: '#a96a7b' },
+  'fur-gold': { fur: '#ffe993', patch: '#f0b93c', ear: '#f3c3c4' },
+  'fur-milktea': { fur: '#ebd7c1', patch: '#bc926b', ear: '#f3c3c4' },
+  'fur-tabby': { fur: '#dfa973', patch: '#7d4c28', ear: '#f3c3c4' },
+  'fur-silver': { fur: '#d7dde3', patch: '#555f6b', ear: '#f3c3c4' },
+  'fur-tuxedo': { fur: '#4b4249', patch: '#fffdf9', ear: '#a96a7b' },
+  'fur-calico': { fur: '#fffdf9', patch: '#ef9f55', ear: '#f3c3c4' },
+  'fur-siamese': { fur: '#f7ebd7', patch: '#6b4b3a', ear: '#c8968f' },
+};
+
+/** 場內特效與粒子語意色（由常數集中管理，不散落於引擎模擬函式） */
+export const GAME_EFFECT_COLORS = {
+  coin: '#ffd54a',
+  bulletHit: '#ffe066',
+  berryPop: '#ff96b8',
+  slimePop: '#7be0ad',
+  leaderClear: '#ffe07a',
+  playerHit: '#ffc2cf',
+  enemyShotFill: '#e6496b',
+  enemyShotShine: '#ffbfd0',
+  enemyShotDarkRim: '#ffd6e2',
+} as const;
+
+/** 援軍小貓（若家裡還沒領養滿 5 隻）預設毛色 */
+export const GAME_DEFAULT_FURS: readonly (ItemId | undefined)[] = [
+  undefined,
+  'fur-orange',
+  'fur-milktea',
+  'fur-calico',
+  'fur-gray',
+];
+
+export const GAME_PACING = {
+  maxDtMs: 50,
+  scrollSpeed: 54,
+  fragmentGuardMs: 700,
+  fragmentContinueInvulnMs: 900,
+  playerHitRadiusFactor: 0.72,
+  minionBaseHp: 2,
+  minionWaveHpScale: 0.6,
+  minionBaseCount: 5,
+  minionPerWave: 1,
+  minionSpawnMs: 740,
+  minionMarginX: 26,
+  minionBaseSpeed: 66,
+  minionWaveSpeed: 5,
+  minionRadius: 20,
+  eliteRadius: 29,
+  bossRadius: 44,
+  eliteBaseHp: 14,
+  elitePerWaveHp: 4,
+  bossBaseHp: 38,
+  bossPerWaveHp: 6,
+  capsuleDropMinionChance: 0.34,
+  /** 第一波前幾隻一定先掉一件套裝，讓玩家立刻體驗變身與切換武器 */
+  firstWaveGuaranteedKill: 2,
+  scrollMagnetDelayMs: 350,
+  scrollMagnetSpeed: 420,
+  scrollDropSpeed: 56,
+  pickupRadius: 24,
+  capsuleSpeed: 88,
+  slowFactor: 0.45,
+  slowDurationMs: 2200,
+  flashMs: 95,
+  hitShakeMs: 240,
+  hitShakeMag: 5,
+  eliteShakeMs: 200,
+  eliteShakeMag: 4,
+  bossShakeMs: 380,
+  bossShakeMag: 7,
+  bannerDurationMs: 2100,
+} as const;
+
+/** 實體上限、離屏圖塊快取容量與通關閱讀步驟時間（確保長時間遊玩不卡頓、不跳過完整圖卡閱讀） */
+export const GAME_LIMITS = {
+  maxBullets: 90,
+  maxEnemyShots: 36,
+  maxParticles: 70,
+  maxPickups: 12,
+  maxEnemies: 18,
+  spriteCacheMaxEntries: 48,
+  bossClearMs: 1100,
+  victoryReadMinMs: 1200,
+} as const;

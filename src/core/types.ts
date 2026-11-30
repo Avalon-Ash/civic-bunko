@@ -621,7 +621,7 @@ export interface ChangelogEntry {
 }
 
 // ── 音效（Web Audio 即時合成，數值在 constants/sound.ts）──────────
-export type SoundName = 'tap' | 'correct' | 'wrong' | 'reward' | 'meow' | 'moo' | 'quack';
+export type SoundName = 'tap' | 'correct' | 'wrong' | 'reward' | 'meow' | 'moo' | 'quack' | 'pop' | 'powerup' | 'boss';
 /** 一個音：從 from 赫茲滑到 to 赫茲（沒有 to 就不滑），在 at 秒開始、持續 dur 秒 */
 export interface ToneSpec {
   wave: 'sine' | 'triangle' | 'square' | 'sawtooth';
@@ -1006,3 +1006,28 @@ export type UICommand =
   | { type: 'setRoomDecor'; item: ItemId; on: boolean }
   /** 換成這隻陪我刷題（全家只有一隻）；不在家裡的 ID 不動作 */
   | { type: 'setLeader'; cat: CatId };
+
+// ── 圖卡小遊戲：貓咪史萊姆奪回戰（數值在 constants/game.ts；引擎在 src/game/，不進 World）──
+export type GameBiomeId = 'meadow' | 'snow' | 'cavern' | 'forest' | 'ruins';
+export type GameSuitId = 'dino' | 'cow' | 'tiger' | 'frog' | 'penguin' | 'bunny' | 'pajama';
+export type GamePhase =
+  | 'intro'
+  | 'playing'
+  | 'fragment'
+  | 'boss_clear'
+  | 'victory_review'
+  | 'victory_done';
+export interface GameWaveBlueprint {
+  index: number;
+  heading: string;
+  lines: readonly string[];
+  keywords: readonly string[];
+  isBoss: boolean;
+}
+export interface GameStage {
+  cardId: string;
+  title: string;
+  hook: string;
+  biome: GameBiomeId;
+  waves: readonly GameWaveBlueprint[];
+}

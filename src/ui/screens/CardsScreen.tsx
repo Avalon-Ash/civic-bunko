@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dispatch } from '../../core/commands';
 import { GUIDE } from '../../core/constants/guide';
 import type { CardKind } from '../../core/types';
 import type { World } from '../../core/world';
@@ -24,6 +25,7 @@ import { cardDueCount, cardStars } from '../../selectors/cardLevel';
 import { guideAnchor, useGo } from '../useGuide';
 import { useLevel } from '../useLevel';
 import { useWorld } from '../useWorld';
+import { CardShooterModal } from '../game/CardShooterModal';
 
 export interface CardsScreenProps {
   world: World;
@@ -143,6 +145,7 @@ function CardsContent({ world }: { world: World }) {
   useWorld(world);
   const [selectedKind, setSelectedKind] = useState<CardKind>('concept');
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [gameCardId, setGameCardId] = useState<string | null>(null);
   const [filter, setFilter] = useState<CardFilter>({ mode: 'all' });
   const levelApi = useLevel();
 
@@ -195,6 +198,11 @@ function CardsContent({ world }: { world: World }) {
       : undefined) ?? groups[0]?.key;
 
   const openCard = openCardId ? cardById(world, openCardId) : null;
+  const gameCard = gameCardId ? cardById(world, gameCardId) : null;
+  const entryGameCard = (firstUnseenId ? cardById(world, firstUnseenId) : null) ?? orderedCards[0] ?? null;
+  const nextGameCard = gameCard
+    ? orderedCards[(orderedCards.findIndex((c) => c.id === gameCard.id) + 1) % Math.max(1, orderedCards.length)] ?? null
+    : null;
   const showFilterBar = subjects.length > 1 || comicCount > 0;
 
   const deckOptions: SegmentedOption<CardKind>[] = decks.map((deck) => ({
@@ -255,6 +263,18 @@ function CardsContent({ world }: { world: World }) {
         </div>
       )}
 
+      {entryGameCard ? (
+        <Card className="cb-cards-game-entry">
+          <div className="cb-cards-game-text">
+            <strong>🎮 貓咪史萊姆奪回戰</strong>
+            <span>邊打史萊姆邊讀「{entryGameCard.title}」</span>
+          </div>
+          <Button variant="mint" onClick={() => setGameCardId(entryGameCard.id)}>
+            出發奪回 ▶
+          </Button>
+        </Card>
+      ) : null}
+
       {isGrouped ? (
         <div className="cb-card-groups">
           {groups.map((group) => {
@@ -292,6 +312,21 @@ function CardsContent({ world }: { world: World }) {
         card={openCard}
         onClose={() => setOpenCardId(null)}
       />
+      {gameCard ? (
+        <CardShooterModal
+          world={world}
+          card={gameCard}
+          open
+          onClose={() => setGameCardId(null)}
+          onVictory={(id) => dispatch(world, { type: 'markCardSeen', id })}
+          nextCardTitle={nextGameCard && nextGameCard.id !== gameCard.id ? nextGameCard.title : null}
+          onNextCard={
+            nextGameCard && nextGameCard.id !== gameCard.id
+              ? () => setGameCardId(nextGameCard.id)
+              : undefined
+          }
+        />
+      ) : null}
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { CardLawChips } from './CardLawChips';
 import { EssayCardBody } from './EssayCardBody';
 import { ComicMatch } from './comic/ComicMatch';
 import { ComicSection } from './comic/ComicSection';
+import { CardShooterModal } from '../../game/CardShooterModal';
 
 const STEP_LABEL: Readonly<Record<LevelStep, string>> = {
   look: '看圖',
@@ -62,6 +63,7 @@ export function CardLevelScreen({ world, card }: CardLevelScreenProps) {
   const [completing, setCompleting] = useState(false);
   const [burstTick, setBurstTick] = useState<number | null>(null);
   const [matchedNow, setMatchedNow] = useState(false);
+  const [shooterOpen, setShooterOpen] = useState(false);
 
   const comic = card.comic;
   const questionCount = cardQuestionIds(world, card.id).length;
@@ -81,6 +83,7 @@ export function CardLevelScreen({ world, card }: CardLevelScreenProps) {
     setCompleting(false);
     setBurstTick(null);
     setMatchedNow(false);
+    setShooterOpen(false);
   }, [card.id, step]);
 
   const handleSeen = useCallback(() => {
@@ -137,6 +140,9 @@ export function CardLevelScreen({ world, card }: CardLevelScreenProps) {
 
           {step === 'look' ? (
             <>
+              <Button variant="butter" onClick={() => setShooterOpen(true)}>
+                🎮 史萊姆奪回戰（邊玩邊讀）
+              </Button>
               {comic ? <ComicSection card={{ ...card, comic }} /> : null}
               {card.visual ? <Visual visual={card.visual} /> : null}
               {card.kind === 'essay' ? (
@@ -228,6 +234,16 @@ export function CardLevelScreen({ world, card }: CardLevelScreenProps) {
           ) : null}
         </>
       )}
+      <CardShooterModal
+        world={world}
+        card={card}
+        open={shooterOpen}
+        onClose={() => setShooterOpen(false)}
+        onVictory={(id) => dispatch(world, { type: 'markCardSeen', id })}
+        hasMatchStep={steps.includes('match')}
+        hasQuizStep={steps.includes('quiz')}
+        onGoStep={(next) => setStep(next)}
+      />
     </div>
   );
 }

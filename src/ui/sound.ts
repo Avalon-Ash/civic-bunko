@@ -12,7 +12,18 @@ interface NavigatorWithAudioSession {
   audioSession?: { type: string };
 }
 
-const SOUND_NAMES: ReadonlySet<string> = new Set<SoundName>(['tap', 'correct', 'wrong', 'reward', 'meow', 'moo', 'quack']);
+const SOUND_NAMES: ReadonlySet<string> = new Set<SoundName>([
+  'tap',
+  'correct',
+  'wrong',
+  'reward',
+  'meow',
+  'moo',
+  'quack',
+  'pop',
+  'powerup',
+  'boss',
+]);
 
 export function isSoundName(value: string): value is SoundName {
   return SOUND_NAMES.has(value);

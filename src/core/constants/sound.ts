@@ -50,6 +50,22 @@ export const TONES: Readonly<Record<Exclude<SoundName, 'meow'>, readonly ToneSpe
     { wave: 'square', from: 640, to: 470, at: 0, dur: 0.11, gain: 0.018 },
     { wave: 'square', from: 610, to: 440, at: 0.15, dur: 0.13, gain: 0.018 },
   ],
+  /** 小遊戲擊破史萊姆：短促清脆的「啵」 */
+  pop: [{ wave: 'sine', from: 420, to: 880, at: 0, dur: 0.07, gain: 0.04 }],
+  /** 小遊戲撿到套裝／升級／召喚小貓 */
+  powerup: [
+    { wave: 'triangle', from: 523.25, at: 0, dur: 0.08, gain: 0.055 },
+    { wave: 'triangle', from: 659.25, at: 0.06, dur: 0.08, gain: 0.055 },
+    { wave: 'triangle', from: 783.99, at: 0.12, dur: 0.11, gain: 0.055 },
+    { wave: 'triangle', from: 1046.5, at: 0.19, dur: 0.18, gain: 0.055 },
+  ],
+  /** 小遊戲擊倒史萊姆王 */
+  boss: [
+    { wave: 'triangle', from: 392, at: 0, dur: 0.12, gain: 0.06 },
+    { wave: 'triangle', from: 523.25, at: 0.1, dur: 0.12, gain: 0.06 },
+    { wave: 'triangle', from: 659.25, at: 0.2, dur: 0.12, gain: 0.06 },
+    { wave: 'triangle', from: 783.99, at: 0.3, dur: 0.26, gain: 0.065 },
+  ],
 };
 
 /** 貓叫錄音的目標音量（RMS）：比按鍵聲（約 0.02）稍大 */

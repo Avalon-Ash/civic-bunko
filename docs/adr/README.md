@@ -95,3 +95,4 @@
 - [0023 圖卡闖關：配對完成存進選填的 settings.cardsMatched，三顆星只在一處導出](0023-card-levels-match-saved.md)：（部分取代 0022）配對全對過的卡片 ID 存選填欄位、同步取聯集；看過、配對、實戰三顆星只在 `systems/cardStars.ts` 導出；連連看由漫畫資料機械產生，實戰只用官方題。
 - [0024 驗證腳本經 tsx 直接讀 src 的常數，字數上限只有一份](0024-validators-read-ts-constants.md)：（部分取代 0002 的後果）`tools/validate/cards.mjs` 經 `--import tsx` 讀 `constants/cards.ts`，visual 格子上限一起搬進去；新驗證腳本用 `src/` 的常數一律經 tsx 讀，不抄。
 - [0025 卡片架構圖加樹狀圖與表格，形狀檢查只在 systems/cardVisual.ts](0025-card-visual-tree-table.md)：卡片的 `visual` 改用 `CardVisual`（流程、對照＋樹狀圖、表格），題目加工層不變；四種形狀的檢查只在 `cardVisualProblems`，驗證腳本經 tsx 呼叫。
+- [0026 圖卡射擊小遊戲採隔離模擬引擎與混合渲染，不改存檔格式](0026-card-shooter-isolated-engine.md)：圖卡小遊戲模擬隔離於 `src/game/`（含實體上限與回收）、Canvas 2D 統一繪製地貌與動態精靈並搭配有界 `spriteCache.ts` 快取，經完整圖卡閱讀閘門確認後僅透過既有 `markCardSeen` 記下看過圖卡。

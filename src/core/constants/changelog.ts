@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter',
+    date: '2026-11-30',
+    title: '圖卡新增「貓咪史萊姆奪回戰」小遊戲',
+    items: [
+      '點圖卡頁的「出發奪回」或關卡裡的「史萊姆奪回戰」，用直向射擊玩法邊打史萊姆邊讀圖卡重點',
+      '一開始沒穿套裝，打倒史萊姆撿到恐龍裝、乳牛裝、老虎裝等膠囊會全員變身換射擊招式，重複撿到火力升級',
+      '每奪回一層重點就會讀到那一段文字並多召喚 1 隻小貓（最多 5 隻並肩射擊），打倒史萊姆王就會顯示完整圖卡架構圖',
+    ],
+  },
+  {
     id: '2026-11-28-card-diagrams-all',
     date: '2026-11-28',
     title: '57 張圖卡的架構圖全部重畫',

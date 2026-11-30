@@ -1,0 +1,716 @@
+/* ── 圖卡小遊戲：貓咪史萊姆奪回戰（跟隨 theme.css 日夜色票＋安全區域適配）── */
+
+.cb-game-modal {
+  --gm-ink: var(--ink);
+  --gm-ink-soft: var(--ink-soft);
+  --gm-line: var(--line);
+  --gm-cream: var(--surface);
+  --gm-cream-raised: var(--surface-raised);
+  --gm-cream-soft: var(--surface-sunken);
+  --gm-blue: var(--blue-bg);
+  --gm-pink: var(--pink);
+  --gm-mint: var(--mint);
+  --gm-butter: var(--butter);
+  --gm-gold-line: var(--acc-gold);
+  --gm-rose-bg: color-mix(in srgb, var(--pink) 24%, var(--surface));
+  --gm-rose-line: var(--acc-rose);
+
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-top);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  outline: none;
+}
+
+.cb-game-stage-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.cb-game-stage {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 360 / 560));
+  height: min(100cqh, calc(100cqw * 560 / 360));
+  aspect-ratio: 360 / 560;
+  container-type: inline-size;
+  container-name: stage;
+  border-radius: var(--radius-card);
+  border: 3px solid var(--gm-line);
+  overflow: hidden;
+  background: var(--gm-cream);
+  box-shadow: 0 5px 0 var(--gm-line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cb-game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── 場內懸浮頂部膠囊 HUD ─────────────────────────────────── */
+
+.cb-game-top-bar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.cb-game-pill-btn,
+.cb-game-icon-btn {
+  pointer-events: auto;
+  font: inherit;
+  font-weight: 700;
+  color: var(--gm-ink);
+  background: var(--gm-cream-raised);
+  border: 2.5px solid var(--gm-line);
+  box-shadow: 0 3px 0 var(--gm-line);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cb-game-pill-btn {
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.cb-game-icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  font-size: 0.92rem;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.cb-game-pill-btn:active,
+.cb-game-icon-btn:active,
+.cb-game-card-close:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--gm-line);
+}
+
+.cb-game-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.cb-game-title-pill {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-cream-raised);
+  color: var(--gm-ink);
+  border: 2.5px solid var(--gm-line);
+  box-shadow: 0 3px 0 var(--gm-line);
+  font-size: 0.76rem;
+}
+
+.cb-game-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-game-dot,
+.cb-game-biome-name {
+  color: var(--gm-ink-soft);
+  white-space: nowrap;
+  font-size: 0.72rem;
+}
+
+.cb-game-squad-tag {
+  flex: 0 0 auto;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-butter);
+  border: 1.5px solid var(--gm-line);
+  color: var(--gm-ink);
+  font-size: 0.72rem;
+}
+
+/* ── 懸浮武器能量條 ────────────────────────────────────────── */
+
+.cb-game-weapon-pill {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 92%;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-butter);
+  color: var(--gm-ink);
+  border: 2.2px solid var(--gm-line);
+  box-shadow: 0 2.5px 0 var(--gm-line);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cb-game-weapon-pill.is-highlight {
+  background: var(--gm-pink);
+}
+
+.cb-game-weapon-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-game-weapon-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  padding: 2px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-cream-raised);
+  border: 1.6px solid var(--gm-line);
+}
+
+.cb-game-gauge-seg {
+  width: 12px;
+  height: 6.5px;
+  border-radius: 3px;
+  background: var(--hair);
+}
+
+.cb-game-gauge-seg.is-on {
+  background: var(--gm-gold-line);
+}
+
+/* ── 底部 RPG 冒險進度條 ──────────────────────────────────── */
+
+.cb-game-bottom-card {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px 11px;
+  border-radius: 18px;
+  background: var(--gm-cream-raised);
+  color: var(--gm-ink);
+  border: 2.5px solid var(--gm-line);
+  box-shadow: 0 3.5px 0 var(--gm-line);
+}
+
+.cb-game-mission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cb-game-mission-text {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--gm-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-game-count-pill {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-butter);
+  border: 1.8px solid var(--gm-line);
+  color: var(--gm-ink);
+}
+
+.cb-game-track {
+  position: relative;
+  height: 15px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-cream-soft);
+  border: 2px solid var(--gm-line);
+  margin: 5px 12px 2px;
+}
+
+.cb-game-track-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--gm-mint), var(--gm-gold-line), var(--pink-deep));
+  transition: width 0.25s ease;
+}
+
+.cb-game-track-cat {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gm-mint);
+  border: 2px solid var(--gm-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  z-index: 2;
+  transition: left 0.25s ease;
+}
+
+.cb-game-track-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--gm-cream-raised);
+  border: 2px solid var(--gm-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  color: var(--gm-ink-soft);
+}
+
+.cb-game-track-node.is-done {
+  background: var(--gm-butter);
+  color: var(--gm-ink);
+}
+
+.cb-game-track-node.is-boss {
+  width: 26px;
+  height: 26px;
+  background: var(--gm-pink);
+  color: var(--gm-ink);
+  font-size: 0.78rem;
+}
+
+/* ── 遮罩與繪本卡片（Modal 層，不限於窄框戰場，短螢幕一律可捲動）── */
+
+.cb-game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: max(12px, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  background: var(--veil);
+  backdrop-filter: blur(2px);
+}
+
+.cb-game-overlay-clear {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 64px 12px 12px;
+  background: rgba(24, 18, 14, 0.16);
+  backdrop-filter: none;
+}
+
+.cb-game-victory-shell {
+  width: 100%;
+  max-width: 480px;
+  margin: auto 0;
+}
+
+.cb-game-card {
+  width: 100%;
+  max-width: 440px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px;
+  background: var(--gm-cream);
+  color: var(--gm-ink);
+  border: 3px solid var(--gm-line);
+  box-shadow: 0 5px 0 var(--gm-line);
+}
+
+.cb-game-victory-card {
+  max-width: none;
+}
+
+.cb-game-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cb-game-card-close {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--gm-ink);
+  background: var(--gm-cream-raised);
+  border: 2.2px solid var(--gm-line);
+  box-shadow: 0 2.5px 0 var(--gm-line);
+}
+
+.cb-game-card > .cb-chip {
+  align-self: flex-start;
+}
+
+.cb-game-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: var(--gm-ink);
+}
+
+.cb-game-hook {
+  margin: 0;
+  font-weight: 700;
+  color: var(--gm-ink);
+  font-size: 0.92rem;
+}
+
+.cb-game-rules {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: var(--gm-ink);
+}
+
+.cb-game-cta {
+  width: 100%;
+  min-height: var(--tap-min);
+  color: var(--gm-ink);
+  border: 2.5px solid var(--gm-line);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 0 var(--gm-line);
+}
+
+.cb-game-cta.cb-btn-mint {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gm-mint) 82%, var(--surface-raised)), var(--gm-mint));
+}
+
+.cb-game-cta.cb-btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gm-pink) 82%, var(--surface-raised)), var(--gm-pink));
+}
+
+/* ── 彩色粉彩微閱讀重點卡 ─────────────────────────────────── */
+
+.cb-study-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cb-study-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cb-study-badge {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-line);
+  color: var(--on-solid);
+}
+
+.cb-study-heading {
+  font-size: 1.02rem;
+  color: var(--gm-ink);
+}
+
+.cb-study-law {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--gm-ink-soft);
+}
+
+.cb-study-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.cb-study-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--gm-line);
+  color: var(--gm-ink);
+}
+
+.cb-study-pill.is-blue {
+  background: var(--gm-blue);
+}
+
+.cb-study-pill.is-pink {
+  background: var(--gm-pink);
+}
+
+.cb-study-pill.is-mint {
+  background: var(--gm-mint);
+}
+
+.cb-study-highlight {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--gm-butter);
+  border: 2px solid var(--gm-gold-line);
+  color: var(--gm-ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.cb-study-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--gm-rose-bg);
+  border: 1.8px solid var(--gm-rose-line);
+  color: var(--gm-ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.cb-study-tip-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* ── 勝利畫面（單欄手機＋iPad 雙欄）──────────────────────── */
+
+.cb-game-victory-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+
+.cb-game-victory-mascot {
+  display: flex;
+  justify-content: center;
+}
+
+.cb-game-victory-subline {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--gm-ink-soft);
+}
+
+.cb-game-scroll-hint {
+  margin: 2px 0 0;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--gm-butter);
+  border: 1.8px solid var(--gm-line);
+  color: var(--gm-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cb-game-victory-grid,
+.cb-game-victory-single {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cb-game-victory-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cb-game-victory-visual {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.cb-game-victory-faces {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cb-game-victory-faces > .cb-study-card {
+  padding: 11px;
+  border-radius: var(--radius-option);
+  background: var(--gm-cream-soft);
+  border: 2px solid var(--gm-line);
+}
+
+.cb-game-victory-actions,
+.cb-game-read-gate {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--hair);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cb-game-clear-card {
+  text-align: center;
+  align-items: center;
+}
+
+.cb-game-clear-card > .cb-chip {
+  align-self: center;
+}
+
+.cb-game-victory-sub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ── 圖卡頁入口卡片 ────────────────────────────────────────── */
+
+.cb-cards-game-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--butter);
+}
+
+.cb-cards-game-entry .cb-btn {
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 8px 16px;
+}
+
+.cb-cards-game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cb-cards-game-text strong {
+  font-size: 0.95rem;
+}
+
+.cb-cards-game-text span {
+  font-size: var(--text-small);
+  color: var(--ink);
+}
+
+/* 依戰場寬度自動精簡 HUD（橫屏手機／iPad 分割畫面皆生效） */
+@container stage (max-width: 345px) {
+  .cb-game-dot,
+  .cb-game-biome-name {
+    display: none;
+  }
+
+  .cb-game-pill-btn {
+    padding: 0 9px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (min-width: 860px) {
+  .cb-game-victory-shell:has(.cb-game-victory-card.has-two-col) {
+    max-width: 880px;
+  }
+
+  .cb-game-victory-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 0.92fr) minmax(320px, 1.08fr);
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 359px) {
+  .cb-cards-game-entry {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cb-cards-game-entry .cb-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-game-track-fill,
+  .cb-game-track-cat {
+    transition: none;
+  }
+}
