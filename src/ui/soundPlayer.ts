@@ -39,6 +39,11 @@ export interface SoundPlayer {
   play(name: SoundName, fromGesture: boolean): void;
   /** 在使用者手勢裡把音訊叫醒（不出聲）。每次手勢都可以叫，已經醒著就什麼都不做 */
   unlock(): void;
+  /**
+   * 現在可以直接排聲音的音訊環境（醒著才回；沒醒、卡死、還沒建立都回 null，不在這裡叫醒）。
+   * 小遊戲的配樂用它自己排音符：音訊沒醒就不排，醒了從當下接著排，不會積一堆舊音。
+   */
+  running(): SoundContext | null;
 }
 
 /** 上一次確認「正在跑」時的音訊時間與牆上時間 */
@@ -126,6 +131,10 @@ export function createSoundPlayer<C extends SoundContext>(deps: SoundPlayerDeps<
     },
     unlock() {
       ensure(true);
+    },
+    running() {
+      if (!ctx) return null;
+      return soundHealth(ctx.state, ctx.currentTime, seen, deps.now()) === 'ok' ? ctx : null;
     },
   };
 }

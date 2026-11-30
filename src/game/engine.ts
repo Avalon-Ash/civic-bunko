@@ -106,7 +106,24 @@ export interface GameScreenFlash {
   vignette: boolean;
 }
 
-export type GameSfxEvent = 'pop' | 'powerup' | 'boss' | 'hit' | 'fragment' | 'meow';
+/**
+ * 遊戲裡會出聲的事件（引擎只發資料，怎麼響在 src/ui/game/gameAudio.ts、音色在 GAME_SFX）。
+ * shoot 開火、impact 打中沒打死、pop 打爆小怪或隊長、powerup 換套裝、levelup 同套升級、
+ * hit 自己被打、summon 小貓入隊、bossIn 王出場、boss 王倒下、clear 收下最後卷軸、fragment 收下一般卷軸、meow 開打
+ */
+export type GameSfxEvent =
+  | 'shoot'
+  | 'impact'
+  | 'pop'
+  | 'powerup'
+  | 'levelup'
+  | 'hit'
+  | 'summon'
+  | 'bossIn'
+  | 'boss'
+  | 'clear'
+  | 'fragment'
+  | 'meow';
 
 export interface GameInput {
   /** 指標／觸控拖曳時的目標座標（有值時直接平滑跟隨） */
@@ -512,6 +529,7 @@ function spawnWaveLeader(state: GameState, wave: GameWaveBlueprint): void {
   });
   state.eliteSpawned = true;
   if (isBoss) {
+    state.events.push('bossIn');
     state.banner = {
       text: '👑 史萊姆王出現！',
       sub: `奪回最後一片「${wave.heading}」`,
@@ -718,8 +736,10 @@ function advanceParticles(particles: GameParticle[], dt: number, dtSec: number):
 
 function applySuitPickup(state: GameState, suit: GameSuitId): void {
   const spec = GAME_SUIT_MAP[suit];
+  let leveled = false;
   if (state.player.suit === suit) {
     const nextLvl = Math.min(GAME_BASIC_WEAPON.maxLevel, state.player.weaponLevel + 1) as 1 | 2 | 3;
+    leveled = nextLvl > state.player.weaponLevel;
     state.player.weaponLevel = nextLvl;
     state.banner = {
       text: `${spec.badge} ${spec.name} Lv.${nextLvl}！`,
@@ -734,7 +754,7 @@ function applySuitPickup(state: GameState, suit: GameSuitId): void {
       ttlMs: GAME_PACING.bannerDurationMs,
     };
   }
-  state.events.push('powerup');
+  state.events.push(leveled ? 'levelup' : 'powerup');
 }
 
 function stepPlayerControl(state: GameState, input: GameInput, dtSec: number): void {
@@ -771,6 +791,7 @@ function stepPlayerControl(state: GameState, input: GameInput, dtSec: number): v
   const fireInterval = suitSpec ? suitSpec.fireMs : GAME_BASIC_WEAPON.fireMs;
   if (state.player.fireCooldownMs <= 0) {
     fireSquadWeapons(state);
+    state.events.push('shoot');
     state.player.fireCooldownMs = fireInterval;
     state.player.muzzleMs = GAME_JUICE.muzzleMs;
   }
@@ -896,6 +917,7 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
         e.hp -= b.damage;
         e.flashMs = GAME_PACING.flashMs;
         e.y -= GAME_JUICE.knockbackPx[e.kind];
+        if (e.hp > 0) state.events.push('impact');
         if (b.kind === 'ice') e.slowMs = GAME_PACING.slowDurationMs;
         addImpact(state, b.x, b.y, rng);
         if (e.hp <= 0) break;
@@ -934,7 +956,7 @@ function resolveCombatHits(state: GameState, dtSec: number, rng: () => number): 
       }
     } else {
       const isBoss = e.kind === 'boss';
-      state.events.push(isBoss ? 'boss' : 'powerup');
+      state.events.push(isBoss ? 'boss' : 'pop');
       state.shakeMs = isBoss ? GAME_PACING.bossShakeMs : GAME_PACING.eliteShakeMs;
       state.shakeMag = isBoss ? GAME_PACING.bossShakeMag : GAME_PACING.eliteShakeMag;
       startHitstop(state, isBoss ? GAME_JUICE.hitstopMs.bossKill : GAME_JUICE.hitstopMs.eliteKill);
@@ -1112,7 +1134,7 @@ export function stepGame(
     if (!state.recoveredWaves.includes(wave.index)) {
       state.recoveredWaves = [...state.recoveredWaves, wave.index];
     }
-    state.events.push('fragment');
+    state.events.push(wave.isBoss ? 'clear' : 'fragment');
     if (wave.isBoss) {
       state.phase = 'boss_clear';
       state.bossClearMs = GAME_LIMITS.bossClearMs;
@@ -1231,6 +1253,6 @@ export function claimFragmentAndContinue(prevState: GameState): GameState {
       sub: nextWave.isBoss ? '準備迎戰史萊姆王！' : `下一目標：${nextWave.heading}`,
       ttlMs: GAME_PACING.bannerDurationMs,
     },
-    events: ['powerup', 'meow'],
+    events: nextCats > prevState.player.catCount ? ['summon'] : [],
   };
 }

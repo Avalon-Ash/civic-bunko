@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter-polish',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰變好看、有音樂了',
+    items: [
+      '戰場上的小貓重畫成圓後腦＋小屁股的背影，七套娃娃裝從背後也認得出來；被打到不再變成半透明',
+      '打中史萊姆會閃一下、被打退，打爆會噴黏液；打倒隊長和王時畫面停一下再閃光，自己被打到四周會泛紅',
+      '開場、戰鬥、王戰、過關各有一段配樂，開火、打中、撿套裝、小貓入隊都有聲音；音量比貓叫小，音效開關一起管',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter-modes',
     date: '2026-11-30',
     title: '史萊姆奪回戰有關卡大廳了',

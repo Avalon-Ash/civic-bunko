@@ -52,14 +52,14 @@ function envelope(ac: BaseAudioContext, t: number, dur: number, gain: number, at
   return g;
 }
 
-function playTone(ac: BaseAudioContext, spec: ToneSpec, t0: number): void {
+function playTone(ac: BaseAudioContext, spec: ToneSpec, t0: number, dest: AudioNode = ac.destination): void {
   const t = t0 + spec.at;
   const osc = ac.createOscillator();
   osc.type = spec.wave;
   osc.frequency.setValueAtTime(spec.from, t);
   if (spec.to !== undefined) osc.frequency.exponentialRampToValueAtTime(spec.to, t + spec.dur);
   const g = envelope(ac, t, spec.dur, spec.gain, SOUND_ATTACK);
-  osc.connect(g).connect(ac.destination);
+  osc.connect(g).connect(dest);
   osc.start(t);
   osc.stop(t + spec.dur + SOUND_ATTACK);
 }
@@ -124,6 +124,11 @@ export function scheduleSound(ac: BaseAudioContext, name: SoundName, t: number):
   for (const spec of TONES[name]) playTone(ac, spec, t);
 }
 
+/** 把一串音排進指定的輸出（小遊戲的音樂與音效走自己的音軌，最後一樣接到同一個音訊環境） */
+export function scheduleTones(ac: BaseAudioContext, specs: readonly ToneSpec[], t: number, dest: AudioNode): void {
+  for (const spec of specs) playTone(ac, spec, t, dest);
+}
+
 /** 叫醒、恢復、重建的規則在 soundPlayer.ts；這裡接上真正的 Web Audio */
 const player = createSoundPlayer<AudioContext>({
   createContext,
@@ -145,4 +150,9 @@ export function playSound(name: SoundName, fromGesture: boolean): void {
  */
 export function unlockSound(): void {
   player.unlock();
+}
+
+/** 醒著、可以直接排聲音的音訊環境；沒有就回 null（不會在這裡建立或叫醒） */
+export function runningAudio(): AudioContext | null {
+  return player.running() as AudioContext | null;
 }

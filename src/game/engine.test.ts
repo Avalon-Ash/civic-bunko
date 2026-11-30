@@ -52,6 +52,7 @@ test('starts uncostumed with 1 cat and switches squad costume & upgrades on caps
   };
   state = stepGame(state, {}, 16, () => 0.5);
   assert.equal(state.player.weaponLevel, 2);
+  assert.ok(state.events.includes('levelup'));
 
   state = {
     ...state,

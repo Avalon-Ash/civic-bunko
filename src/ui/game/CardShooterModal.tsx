@@ -29,7 +29,9 @@ import {
 import type { CardView } from '../../selectors/cards';
 import { houseCats } from '../../selectors/house';
 import { soundOn } from '../../selectors/sound';
-import { playSound, unlockSound } from '../sound';
+import { unlockSound } from '../sound';
+import type { GameTrackId } from '../../core/constants/gameAudio';
+import { createGameAudio, type GameAudio } from './gameAudio';
 import { useWorld } from '../useWorld';
 import { GameHud, type MissionStage } from './GameHud';
 import {
@@ -369,17 +371,40 @@ function CardShooterSession({
     };
   }, [clearInputs]);
 
+  // 遊戲音軌（配樂＋事件音效）：跟著這個彈窗建立與收掉
+  const audioRef = useRef<GameAudio | null>(null);
+  useEffect(() => {
+    const audio = createGameAudio();
+    audioRef.current = audio;
+    return () => {
+      audio.dispose();
+      audioRef.current = null;
+    };
+  }, []);
+
   const flushEvents = useCallback((events: GameState['events']) => {
     if (!soundEnabledRef.current || events.length === 0) return;
-    for (const ev of events) {
-      if (ev === 'pop') playSound('pop', false);
-      else if (ev === 'powerup') playSound('powerup', false);
-      else if (ev === 'boss') playSound('boss', false);
-      else if (ev === 'hit') playSound('wrong', false);
-      else if (ev === 'fragment') playSound('reward', false);
-      else if (ev === 'meow') playSound('meow', false);
-    }
+    audioRef.current?.sfx(events);
   }, []);
+
+  // 配樂跟著階段走：開場、遊玩、王戰、過關；暫停、讀碎片、關掉音效時停
+  const isBossWave = stage.waves[hud.waveIndex]?.isBoss ?? false;
+  useEffect(() => {
+    const track: GameTrackId | null = !isSoundEnabled
+      ? null
+      : hud.phase === 'intro'
+        ? 'intro'
+        : hud.phase === 'playing'
+          ? paused
+            ? null
+            : isBossWave
+              ? 'boss'
+              : 'battle'
+          : hud.phase === 'boss_clear' || hud.phase === 'victory_review' || hud.phase === 'victory_done'
+            ? 'clear'
+            : null;
+    audioRef.current?.setTrack(track);
+  }, [hud.phase, paused, isBossWave, isSoundEnabled]);
 
   // 按需 RAF 迴圈：只於遊玩中（非暫停）或 Boss 擊破過場持續推演重繪，靜態視窗零空轉
   useEffect(() => {

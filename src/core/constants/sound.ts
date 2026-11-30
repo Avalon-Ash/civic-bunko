@@ -69,7 +69,7 @@ export const TONES: Readonly<Record<Exclude<SoundName, 'meow'>, readonly ToneSpe
 };
 
 /** 貓叫錄音的目標音量（RMS）：比按鍵聲（約 0.02）稍大 */
-const MEOW_TARGET_RMS = 0.028;
+export const MEOW_TARGET_RMS = 0.028;
 /** 錄音裁切：聲音開始前留一點、結尾淡出的長度（秒） */
 export const MEOW_PREROLL = 0.02;
 export const MEOW_FADE = 0.06;
