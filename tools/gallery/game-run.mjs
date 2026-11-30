@@ -56,7 +56,7 @@ try {
     mark = now;
   };
   await phase('battle');
-  await page.evaluate(clickText('/出發奪回/'));
+  await page.evaluate(clickText('/出發奪回|開始打|起跑/'));
 
   const shot = new Set();
   const t0 = Date.now();

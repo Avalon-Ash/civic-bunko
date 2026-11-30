@@ -1010,7 +1010,7 @@ export type UICommand =
 // ── 圖卡小遊戲：貓咪史萊姆奪回戰（數值在 constants/game.ts；引擎在 src/game/，不進 World）──
 export type GameBiomeId = 'meadow' | 'snow' | 'cavern' | 'forest' | 'ruins';
 /** 小遊戲的玩法（ADR 0030）。每次開打由 src/game/plays.ts 的 pickPlay 依 GAME_PLAYS 的比重抽；加新玩法＝這裡加一個值，tsc 會指出要補的表 */
-export type GamePlayId = 'shooter' | 'shooterBehind';
+export type GamePlayId = 'shooter' | 'shooterBehind' | 'whack';
 /** 射擊玩法的視角：俯視或從背後往前打（ADR 0028） */
 export type GameViewId = 'top' | 'behind';
 /** 背後視角的路邊景物（側面畫法，src/ui/game/sceneryBehind.ts；種類與顏色在 constants/gameBehind.ts） */

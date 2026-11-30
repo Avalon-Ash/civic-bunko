@@ -19,7 +19,49 @@ export interface GamePlaySpec {
 export const GAME_PLAYS: Readonly<Record<GamePlayId, GamePlaySpec>> = {
   shooter: { name: '史萊姆射擊', weight: 2 },
   shooterBehind: { name: '背後視角射擊', weight: 1 },
+  whack: { name: '打地鼠', weight: 2 },
 };
+
+/**
+ * 打地鼠、跑酷的出題上限（src/game/quiz.ts）。題目只來自兩處：官方考古題（StudyCard.questions）
+ * 與卡片原文機械產生（「這句是哪一層」「哪些詞屬於這一層」），不自己編錯誤敘述。
+ */
+export const GAME_QUIZ = {
+  /** 官方題的題幹超過這個字數就不出（2026-11-30 量：中位數 25、九成 69、最長 301） */
+  maxStemChars: 90,
+  /** 一關跑酷最多幾道門（題） */
+  runnerGates: 6,
+  /** 跑酷至少要湊得到幾題才玩得了 */
+  minRunnerGates: 3,
+  /** 卡片題：一句話最多幾個字（太長的句子跳過） */
+  maxLineChars: 46,
+  /** 打地鼠：每回合最多幾個目標詞、幾個干擾詞；干擾詞不到 minDecoys 的那一層跳過 */
+  whackTargets: 4,
+  whackDecoys: 6,
+  minDecoys: 2,
+  /** 打地鼠至少要幾回合才玩得了 */
+  minWhackRounds: 2,
+} as const;
+
+/** 打地鼠（src/game/whack.ts）：洞的排列、回合時間、冒出來的節奏。時間單位 ms */
+export const GAME_WHACK = {
+  cols: 3,
+  rows: 3,
+  /** 一回合最長多久；這層的詞都打到就提早結束 */
+  roundMs: 26000,
+  /** 多久冒一隻（同時最多 maxUp 隻） */
+  spawnEveryMs: 650,
+  maxUp: 3,
+  /** 冒出來待多久：基本 baseUpMs，每個字多 perCharMs，上限 maxUpMs（字多要讀久一點） */
+  baseUpMs: 1700,
+  perCharMs: 110,
+  maxUpMs: 3300,
+  /** 冒出來時是「要打的」機率（還沒打到的詞優先） */
+  targetChance: 0.55,
+  /** 冒出、縮回動畫多久；被打到後停留多久再消失 */
+  popMs: 180,
+  hitShowMs: 520,
+} as const;
 
 /** 繪本貼紙風統一暖深棕描邊色 */
 export const GAME_LINE_COLOR = '#4a3222';

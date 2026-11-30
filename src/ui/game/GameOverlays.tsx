@@ -1,5 +1,5 @@
 // 遊戲各步驟覆蓋層：開場說明、暫停、波間碎片閱讀、史萊姆王擊破過場、完整圖卡閱讀確認閘門（victory_review -> victory_done）。
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GAME_LIMITS, GAME_PLAYER, GAME_ROLL } from '../../core/constants/game';
 import type { GamePhase, GameStage, GameWaveBlueprint, LawRef, Outfit } from '../../core/types';
 import type { CardView } from '../../selectors/cards';
@@ -25,6 +25,9 @@ export function IntroOverlay({
   onStart,
   onClose,
   exitLabel,
+  heading = '史萊姆王吃掉了這張圖卡！',
+  rules,
+  ctaLabel,
 }: {
   biomeName: string;
   hook: string;
@@ -33,6 +36,10 @@ export function IntroOverlay({
   onClose: () => void;
   /** 離開按鈕的字（從圖卡開＝返回圖卡、從關卡大廳開＝回關卡列表） */
   exitLabel: string;
+  /** 各玩法自己的標題、玩法說明（每條一個 li）與出發鈕；沒給就是射擊的 */
+  heading?: string;
+  rules?: readonly ReactNode[];
+  ctaLabel?: string;
 }) {
   return (
     <div className="cb-game-overlay">
@@ -43,9 +50,25 @@ export function IntroOverlay({
             ✕
           </button>
         </div>
-        <h2>史萊姆王吃掉了這張圖卡！</h2>
+        <h2>{heading}</h2>
         <p className="cb-game-hook">{hook}</p>
         <ul className="cb-game-rules">
+          {rules ? rules.map((r, i) => <li key={i}>{r}</li>) : <ShooterRules />}
+        </ul>
+        <Button variant="mint" className="cb-game-cta" onClick={onStart}>
+          {ctaLabel ?? `出發奪回！（共 ${totalWaves} 層）▶`}
+        </Button>
+        <Button variant="ghost" onClick={onClose}>
+          ← {exitLabel}
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+function ShooterRules() {
+  return (
+    <>
           <li>
             單指滑動移動、全隊自動開火。雙擊戰場或按 <kbd>{GAME_ROLL.key.toUpperCase()}</kbd> 翻滾閃避
           </li>
@@ -53,15 +76,7 @@ export function IntroOverlay({
             撿到 <strong>套裝膠囊</strong> 全員換裝變射擊流派，重複撿起火力升級
           </li>
           <li>每奪回 1 層重點，就多召喚 1 隻小貓並肩作戰（最多 5 隻）</li>
-        </ul>
-        <Button variant="mint" className="cb-game-cta" onClick={onStart}>
-          出發奪回！（共 {totalWaves} 層）▶
-        </Button>
-        <Button variant="ghost" onClick={onClose}>
-          ← {exitLabel}
-        </Button>
-      </Card>
-    </div>
+    </>
   );
 }
 
@@ -117,6 +132,8 @@ export function FragmentOverlay({
   onContinue,
   onClose,
   exitLabel,
+  continueLabel,
+  chip = '奪回重點碎片',
 }: {
   waveIndex: number;
   totalWaves: number;
@@ -129,17 +146,22 @@ export function FragmentOverlay({
   onClose: () => void;
   /** 離開按鈕的字（從圖卡開＝返回圖卡、從關卡大廳開＝回關卡列表） */
   exitLabel: string;
+  /** 讀完按鈕的字（各玩法自己的說法）；沒給就是射擊的 */
+  continueLabel?: string;
+  chip?: string;
 }) {
   const isBeforeBoss = waveIndex + 1 === totalWaves - 1;
-  const readyLabel = isBeforeBoss
-    ? '🔥 記住了！迎戰終點大 Boss ▶'
-    : `✨ 記住了！召喚第 ${Math.min(GAME_PLAYER.maxCats, catCount + 1)} 隻小貓 ▶`;
+  const readyLabel =
+    continueLabel ??
+    (isBeforeBoss
+      ? '🔥 記住了！迎戰終點大 Boss ▶'
+      : `✨ 記住了！召喚第 ${Math.min(GAME_PLAYER.maxCats, catCount + 1)} 隻小貓 ▶`);
 
   return (
     <div className="cb-game-overlay">
       <Card className="cb-game-card cb-game-fragment-card">
         <div className="cb-game-card-bar">
-          <Chip tone="mint">奪回重點碎片</Chip>
+          <Chip tone="mint">{chip}</Chip>
           <button type="button" className="cb-game-card-close" aria-label={exitLabel} onClick={onClose}>
             ✕
           </button>
@@ -168,14 +190,17 @@ export function FragmentOverlay({
 export function BossClearOverlay({
   cardTitle,
   onOpenReview,
+  chip = '🏆 史萊姆王擊破！',
 }: {
   cardTitle: string;
   onOpenReview: () => void;
+  /** 過關的小標（各玩法自己的說法） */
+  chip?: string;
 }) {
   return (
     <div className="cb-game-overlay cb-game-overlay-clear">
       <Card className="cb-game-card cb-game-clear-card">
-        <Chip tone="mint">🏆 史萊姆王擊破！</Chip>
+        <Chip tone="mint">{chip}</Chip>
         <h2>正在拼回《{cardTitle}》完整圖卡…</h2>
         <p className="cb-game-hook">請看完整架構與彩色重點，看完再收下！</p>
         <Button variant="butter" className="cb-game-cta" onClick={onOpenReview}>

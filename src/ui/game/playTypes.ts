@@ -1,5 +1,6 @@
 // 各玩法元件共用的 props（ADR 0030）：開關與通關回報都由分派元件 CardGameModal 統一處理。
 import type { World } from '../../core/world';
+import type { GamePlayContent } from '../../game/plays';
 import type { CardView } from '../../selectors/cards';
 import type { GameNextAction } from './GameOverlays';
 
@@ -18,4 +19,9 @@ export interface CardGameProps {
   nextAction?: GameNextAction | null;
   /** 離開按鈕的字；從關卡大廳開的遊戲離開是回大廳 */
   exitLabel?: string;
+}
+
+/** 分派元件交給各玩法元件的 props：多了這張卡的題目內容 */
+export interface PlayComponentProps extends CardGameProps {
+  content: GamePlayContent;
 }

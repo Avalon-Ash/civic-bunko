@@ -29,7 +29,7 @@ try {
   await page.evaluate(clickText('/闖關/'));
   await wait(800);
   await page.shot('03-intro');
-  await page.evaluate(clickText('/出發奪回/'));
+  await page.evaluate(clickText('/出發奪回|開始打|起跑/'));
   let last = 0;
   for (const [i, ms] of PLAY_SHOTS_MS.entries()) {
     await wait(ms - last);

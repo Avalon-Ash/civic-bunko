@@ -43,6 +43,7 @@ import {
   GAME_EXIT_LABEL,
 } from './GameOverlays';
 import type { CardGameProps } from './playTypes';
+import { readDarkTheme, readReducedMotion } from './playShell';
 import { renderGameCanvas } from './renderer';
 import { renderGameCanvasBehind } from './rendererBehind';
 import { SquadLayer, createSquadFacing, updateSquadLayer } from './SquadLayer';
@@ -65,19 +66,6 @@ interface HudSnapshot {
 }
 
 const MOVEMENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D']);
-
-function readDarkTheme(): boolean {
-  if (typeof document === 'undefined') return false;
-  const explicit = document.documentElement.getAttribute('data-theme');
-  if (explicit === 'dark') return true;
-  if (explicit === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
-
-function readReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
 
 function buildCatOutfit(baseFur: string | undefined, suit: GameSuitId | null): Outfit {
   const suitOutfit = suit ? GAME_SUIT_MAP[suit].outfit : {};

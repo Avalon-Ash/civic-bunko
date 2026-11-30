@@ -3,14 +3,16 @@
 import { useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import type { GamePlayId } from '../../core/types';
-import { parsePlayOverride, pickPlay } from '../../game/plays';
+import { buildPlayContent, parsePlayOverride, pickPlay, playAvailable, type GamePlayContent } from '../../game/plays';
 import { CardShooterSession } from './CardShooterModal';
-import type { CardGameProps } from './playTypes';
+import type { CardGameProps, PlayComponentProps } from './playTypes';
+import { WhackGame } from './WhackGame';
 
 /** 玩法 → 元件。加新玩法時 tsc 會要求這裡補一列 */
-const PLAY_COMPONENTS: Readonly<Record<GamePlayId, ComponentType<CardGameProps>>> = {
+const PLAY_COMPONENTS: Readonly<Record<GamePlayId, ComponentType<PlayComponentProps>>> = {
   shooter: (props) => <CardShooterSession {...props} view="top" />,
   shooterBehind: (props) => <CardShooterSession {...props} view="behind" />,
+  whack: WhackGame,
 };
 
 /** 開發機才認網址的 ?gamePlay=（看圖頁、掛機工具指定玩法用） */
@@ -26,7 +28,13 @@ export function CardGameModal(props: CardGameProps) {
 }
 
 function PlaySession(props: CardGameProps) {
-  const [play] = useState<GamePlayId>(() => devOverride() ?? pickPlay(Math.random));
+  // 題目內容與玩法在開打時一起決定；重來沿用同一份
+  const [{ play, content }] = useState<{ play: GamePlayId; content: GamePlayContent }>(() => {
+    const content = buildPlayContent(props.card, (id) => props.world.questions.get(id), Math.random);
+    const forced = devOverride();
+    const play = forced && playAvailable(forced, content) ? forced : pickPlay(Math.random, (id) => playAvailable(id, content));
+    return { play, content };
+  });
   const Play = PLAY_COMPONENTS[play];
-  return <Play {...props} />;
+  return <Play {...props} content={content} />;
 }

@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-game-whack',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰：新玩法「打地鼠」',
+    items: [
+      '每次出發會隨機換玩法，現在多了打地鼠：史萊姆舉著詞從洞裡冒出來，只打寫著「這一層」重點的',
+      '打錯不扣分，這層的詞都打到或時間到就換下一層，每層打完先看那一層的重點',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter-behind-mix',
     date: '2026-11-30',
     title: '史萊姆奪回戰：背後視角變成正式關卡',
