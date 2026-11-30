@@ -171,6 +171,11 @@ export function BossClearOverlay({
   );
 }
 
+export interface GameNextAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface VictoryOverlayProps {
   card: CardView;
   stage: GameStage;
@@ -178,10 +183,10 @@ export interface VictoryOverlayProps {
   mascotOutfit: Outfit;
   hasMatchStep: boolean;
   hasQuizStep: boolean;
-  nextCardTitle: string | null;
+  /** 過關後接著玩的按鈕（闖關＝下一張、自選＝再選一張）；文案與動作由開遊戲的那一頁決定 */
+  nextAction: GameNextAction | null;
   onConfirmReviewed: () => void;
   onGoStep?: (step: 'match' | 'quiz') => void;
-  onNextCard?: () => void;
   onRestart: () => void;
   onClose: () => void;
 }
@@ -193,10 +198,9 @@ export function VictoryOverlay({
   mascotOutfit,
   hasMatchStep,
   hasQuizStep,
-  nextCardTitle,
+  nextAction,
   onConfirmReviewed,
   onGoStep,
-  onNextCard,
   onRestart,
   onClose,
 }: VictoryOverlayProps) {
@@ -367,9 +371,9 @@ export function VictoryOverlay({
                       {nextStepAction.label}
                     </Button>
                   ) : null}
-                  {nextCardTitle && onNextCard ? (
-                    <Button variant="butter" className="cb-game-cta" onClick={onNextCard}>
-                      再打下一張：{nextCardTitle} ▶
+                  {nextAction ? (
+                    <Button variant="butter" className="cb-game-cta" onClick={nextAction.onClick}>
+                      {nextAction.label}
                     </Button>
                   ) : null}
                   <div className="cb-game-victory-sub">

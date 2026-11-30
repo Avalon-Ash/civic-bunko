@@ -38,6 +38,7 @@ import {
   IntroOverlay,
   PauseOverlay,
   VictoryOverlay,
+  type GameNextAction,
 } from './GameOverlays';
 import { renderGameCanvas } from './renderer';
 import { createGameAssetCache, releaseSurface, type GameAssetCache } from './spriteCache';
@@ -53,9 +54,8 @@ export interface CardShooterModalProps {
   onGoStep?: (step: 'match' | 'quiz') => void;
   hasMatchStep?: boolean;
   hasQuizStep?: boolean;
-  /** 下一張可連續挑戰的圖卡標題（有給才會顯示「再打下一張」） */
-  nextCardTitle?: string | null;
-  onNextCard?: () => void;
+  /** 過關後接著玩的按鈕（有給才顯示；闖關＝下一張、自選＝再選一張） */
+  nextAction?: GameNextAction | null;
 }
 
 interface HudSnapshot {
@@ -131,8 +131,7 @@ function CardShooterSession({
   onGoStep,
   hasMatchStep = false,
   hasQuizStep = false,
-  nextCardTitle = null,
-  onNextCard,
+  nextAction = null,
 }: CardShooterModalProps) {
   useWorld(world);
 
@@ -604,10 +603,9 @@ function CardShooterSession({
           mascotOutfit={buildCatOutfit(baseFurs[0], hud.suit)}
           hasMatchStep={hasMatchStep}
           hasQuizStep={hasQuizStep}
-          nextCardTitle={nextCardTitle}
+          nextAction={nextAction}
           onConfirmReviewed={handleConfirmReviewed}
           onGoStep={onGoStep}
-          onNextCard={onNextCard}
           onRestart={resetStage}
           onClose={onClose}
         />

@@ -675,6 +675,14 @@
   padding: 8px 16px;
 }
 
+/* 闖關、自選兩顆按鈕直排，窄螢幕改橫排（見下方 media） */
+.cb-cards-game-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .cb-cards-game-text {
   display: flex;
   flex-direction: column;
@@ -724,7 +732,12 @@
   }
 
   .cb-cards-game-entry .cb-btn {
-    width: 100%;
+    width: auto;
+    flex: 1 1 0;
+  }
+
+  .cb-cards-game-actions {
+    flex-direction: row;
   }
 }
 

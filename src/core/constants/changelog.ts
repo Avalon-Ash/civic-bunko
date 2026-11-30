@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-shooter-modes',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰可以自己挑圖卡',
+    items: [
+      '圖卡頁的小遊戲入口分成兩種：「闖關」照順序一張接一張打，「自選圖卡」從清單挑想打的那張',
+      '自選打完可以按「再選一張」回到清單；清單跟著上面選的類別與篩選',
+    ],
+  },
+  {
     id: '2026-11-30-card-shooter',
     date: '2026-11-30',
     title: '圖卡新增「貓咪史萊姆奪回戰」小遊戲',
