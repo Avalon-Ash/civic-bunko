@@ -88,10 +88,13 @@ export function PauseOverlay({
   onRestart,
   onClose,
   exitLabel,
+  progress,
 }: {
   waveIndex: number;
   totalWaves: number;
   catCount: number;
+  /** 進度那一行（各玩法自己的說法）；沒給就是射擊的「第幾層、幾隻小貓」 */
+  progress?: string;
   onResume: () => void;
   onRestart: () => void;
   onClose: () => void;
@@ -103,7 +106,7 @@ export function PauseOverlay({
       <Card className="cb-game-card cb-game-pause-card">
         <h2>遊戲暫停</h2>
         <p className="cb-game-hook">
-          目前進度：第 {waveIndex + 1} / {totalWaves} 層（{catCount} 隻小貓）
+          目前進度：{progress ?? `第 ${waveIndex + 1} / ${totalWaves} 層（${catCount} 隻小貓）`}
         </p>
         <Button variant="mint" className="cb-game-cta" onClick={onResume}>
           繼續戰鬥 ▶

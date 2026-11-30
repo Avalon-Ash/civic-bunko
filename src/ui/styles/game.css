@@ -1039,7 +1039,7 @@
 
 .cb-whack-mission {
   position: absolute;
-  top: 15.5cqw;
+  top: 58px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -1279,5 +1279,140 @@
   .cb-whack-pop,
   .cb-whack-hole.is-bad .cb-whack-mole {
     animation: none;
+  }
+}
+
+/* ── 跑酷選答案（RunnerGame.tsx，ADR 0030）：題目面板在場地上方，選項顏色跟跑道上的門一樣 ── */
+.cb-runner-quiz {
+  flex: 0 1 auto;
+  max-height: 44%;
+  overflow-y: auto;
+  margin: 4px 10px 0;
+  padding: 8px 12px 10px;
+  border-radius: 18px;
+  background: var(--gm-cream-raised);
+  color: var(--gm-ink);
+  border: 2.5px solid var(--gm-line);
+  box-shadow: 0 3px 0 var(--gm-line);
+}
+
+.cb-runner-quiz-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.cb-runner-source,
+.cb-runner-hint {
+  color: var(--gm-ink-soft);
+}
+
+.cb-runner-right {
+  color: var(--gm-ink);
+}
+
+.cb-runner-wrong {
+  color: var(--gm-ink);
+}
+
+.cb-runner-prompt {
+  margin: 4px 0 6px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.cb-runner-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cb-runner-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--gm-cream-soft);
+  color: var(--gm-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cb-runner-option.is-current {
+  border-color: var(--gm-line);
+  background: var(--gm-cream);
+}
+
+.cb-runner-option.is-right {
+  background: color-mix(in srgb, var(--gm-mint) 70%, var(--gm-cream));
+}
+
+.cb-runner-option.is-wrong {
+  background: var(--gm-rose-bg);
+}
+
+.cb-runner-letter {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--gm-line);
+  color: #4a3222;
+  font-weight: 900;
+  font-size: 0.82rem;
+}
+
+.cb-runner-option-text {
+  padding-top: 2px;
+}
+
+.cb-runner-options.is-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* 矮螢幕：面板縮小，場地才不會被擠得太窄 */
+@media (max-height: 700px) {
+  .cb-runner-quiz {
+    max-height: 36%;
+    padding: 6px 10px 8px;
+  }
+
+  .cb-runner-prompt {
+    font-size: 0.9rem;
+    margin: 2px 0 4px;
+  }
+
+  .cb-runner-option {
+    min-height: 32px;
+    padding: 2px 6px;
+    font-size: 0.84rem;
+  }
+}
+
+/* 場地太窄（上面有題目面板的時候）：頂列先收掉標題，按鈕不被切 */
+@container stage (max-width: 270px) {
+  .cb-game-title-pill {
+    display: none;
+  }
+
+  .cb-game-top-bar {
+    justify-content: space-between;
   }
 }

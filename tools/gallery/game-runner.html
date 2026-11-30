@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- 開發機看圖頁：跑酷選答案（ADR 0030）門從遠到近的停格，最後兩格是答對、答錯（門上換成 ✓／✗）。?dark=1 看深色 -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>game runner</title>
+    <style>
+      body { margin: 0; background: #888; font: 12px sans-serif; }
+      .grid { display: grid; grid-template-columns: repeat(6, 240px); gap: 6px; padding: 6px; }
+      canvas { display: block; width: 240px; height: 373px; }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="g"></div>
+    <script type="module">
+      import { createRunnerState, startRunner, stepRunner, setRunnerLane, RUNNER_PLAYER_Y } from '/src/game/runner.ts';
+      import { renderRunnerCanvas } from '/src/ui/game/rendererRunner.ts';
+
+      const dark = new URLSearchParams(location.search).has('dark');
+      const items = [
+        { prompt: '訴願期間？', options: ['10 日', '30 日', '2 個月', '3 個月'], answers: [1], source: 'official', ref: 'q1' },
+        { prompt: '下一題', options: ['甲', '乙', '丙'], answers: [0], source: 'card', ref: 'c#1' },
+      ];
+      /** 門離小貓多遠（引擎單位）；最後兩格是答完的樣子 */
+      const DISTANCES = [1000, 600, 300, 120, 30];
+      const g = document.getElementById('g');
+      const paint = (s) => {
+        const c = document.createElement('canvas');
+        c.width = 720;
+        c.height = 1120;
+        const ctx = c.getContext('2d');
+        ctx.scale(2, 2);
+        renderRunnerCanvas(ctx, s, 'meadow', [], dark, false);
+        g.appendChild(c);
+      };
+      for (const d of DISTANCES) {
+        let s = startRunner(createRunnerState(items));
+        s = { ...s, catCount: 3, gateY: RUNNER_PLAYER_Y - d, scrollY: d };
+        s = setRunnerLane(s, 1);
+        s = stepRunner(s, 400);
+        paint(s);
+      }
+      for (const lane of [1, 3]) {
+        let s = startRunner(createRunnerState(items));
+        s = setRunnerLane(s, lane);
+        for (let i = 0; i < 2000 && !s.feedback; i += 1) s = stepRunner(s, 16);
+        s = stepRunner(s, 120);
+        paint(s);
+      }
+      document.title = 'ready';
+    </script>
+  </body>
+</html>

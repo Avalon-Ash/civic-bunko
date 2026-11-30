@@ -99,3 +99,4 @@
 - [0027 小遊戲的小貓改用 App 的 CatBody，疊在畫布上，不另外畫](0027-game-squad-uses-app-cat.md)：（部分取代 0026）小貓用 `CatBody` 的 `fly` 姿勢＋衣櫥娃娃裝，DOM 疊在畫布上由 `updateSquadLayer` 每格改 transform；翻滾是原地轉一圈、不壓扁；畫布只畫影子。
 - [0028 小遊戲加「背後視角（試玩）」：只換畫法，引擎不變](0028-game-behind-view-prototype.md)：引擎不改，`rendererBehind.ts` 把引擎座標投影成透視、由遠到近畫；小貓用還原的背影貓 `catSprite.ts`（數值在 `gameBehind.ts`），只能左右移動；大廳切換，選擇只在記憶體。
 - [0029 背後視角改成正式玩法：依卡片穩定穿插，雷射照透視畫](0029-game-behind-view-mixed-in.md)：（部分取代 0028）`GameStage.view` 由 `pickView(card.id)` 雜湊決定，約三分之一關卡是背後視角、關卡列表標出來；雷射數值 `GAME_DINO_LASER` 兩種視角共用，背後視角射向地平線；場景另一套側面畫法在 `sceneryBehind.ts`。
+- [0030 小遊戲玩法表：每次開打照比重隨機抽，加新玩法只動一張表](0030-game-play-registry.md)：（部分取代 0029）`GAME_PLAYS`＋`pickPlay`（注入亂數）是唯一抽籤入口，`PLAY_AVAILABLE`、`PLAY_COMPONENTS` 都是 `Record<GamePlayId, …>`；打地鼠、跑酷的題目只取官方考古題原樣與卡片原文，作答不記入刷題進度。

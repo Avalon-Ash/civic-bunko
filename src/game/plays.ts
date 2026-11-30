@@ -23,6 +23,7 @@ const PLAY_AVAILABLE: Readonly<Record<GamePlayId, (c: GamePlayContent) => boolea
   shooter: () => true,
   shooterBehind: () => true,
   whack: (c) => c.whack.length >= GAME_QUIZ.minWhackRounds,
+  runner: (c) => c.runner.length >= GAME_QUIZ.minRunnerGates,
 };
 
 export function playAvailable(id: GamePlayId, content: GamePlayContent): boolean {

@@ -265,6 +265,7 @@ export function WhackGame({
           waveIndex={state.roundIndex}
           totalWaves={rounds.length}
           catCount={1}
+          progress={`第 ${state.roundIndex + 1} / ${rounds.length} 層（打對 ${state.good} 次）`}
           onResume={() => setPaused(false)}
           onRestart={restart}
           onClose={onClose}

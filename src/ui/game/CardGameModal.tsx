@@ -6,6 +6,7 @@ import type { GamePlayId } from '../../core/types';
 import { buildPlayContent, parsePlayOverride, pickPlay, playAvailable, type GamePlayContent } from '../../game/plays';
 import { CardShooterSession } from './CardShooterModal';
 import type { CardGameProps, PlayComponentProps } from './playTypes';
+import { RunnerGame } from './RunnerGame';
 import { WhackGame } from './WhackGame';
 
 /** 玩法 → 元件。加新玩法時 tsc 會要求這裡補一列 */
@@ -13,6 +14,7 @@ const PLAY_COMPONENTS: Readonly<Record<GamePlayId, ComponentType<PlayComponentPr
   shooter: (props) => <CardShooterSession {...props} view="top" />,
   shooterBehind: (props) => <CardShooterSession {...props} view="behind" />,
   whack: WhackGame,
+  runner: RunnerGame,
 };
 
 /** 開發機才認網址的 ?gamePlay=（看圖頁、掛機工具指定玩法用） */

@@ -20,6 +20,7 @@ export const GAME_PLAYS: Readonly<Record<GamePlayId, GamePlaySpec>> = {
   shooter: { name: '史萊姆射擊', weight: 2 },
   shooterBehind: { name: '背後視角射擊', weight: 1 },
   whack: { name: '打地鼠', weight: 2 },
+  runner: { name: '跑酷選答案', weight: 2 },
 };
 
 /**
@@ -61,6 +62,35 @@ export const GAME_WHACK = {
   /** 冒出、縮回動畫多久；被打到後停留多久再消失 */
   popMs: 180,
   hitShowMs: 520,
+} as const;
+
+/** 跑酷選答案（src/game/runner.ts）：背後視角的跑道上，門從地平線靠近，跑進哪一道門就是選哪個。單位：引擎座標、ms */
+export const GAME_RUNNER = {
+  /** 相鄰兩道門（跑道）的中心距離；最多 maxLanes 道 */
+  laneGap: 62,
+  maxLanes: 5,
+  /** 跑道比最外側的門再寬多少 */
+  roadPad: 20,
+  /** 門從多遠出現（引擎單位，等於背後視角看得到的最遠處到玩家） */
+  spawnDistance: 1040,
+  /** 門靠近要花多久：基本 baseReadMs，題目加選項每個字多 perCharMs，夾在 min／max 之間 */
+  baseReadMs: 5000,
+  perCharMs: 110,
+  minReadMs: 7000,
+  maxReadMs: 17000,
+  /** 答完到下一道門出現之間（顯示對錯、正解） */
+  feedbackMs: 2200,
+  /** 答完那段路跑多快（引擎單位／秒） */
+  cruiseSpeed: 160,
+  /** 小貓換跑道的速度（引擎單位／秒） */
+  moveSpeed: 520,
+  /** 答對加一隻貓跟著跑，最多 maxCats 隻 */
+  maxCats: 5,
+  /** 每道門的顏色（A、B、C、D、E），選項面板用同一組 */
+  laneColors: ['#ff9eb5', '#8fd3ff', '#ffe17a', '#a8e6a1', '#d3b8ff'],
+  laneLetters: ['A', 'B', 'C', 'D', 'E'],
+  /** 選項都不超過這麼多字時，面板排成兩欄（矮一點，跑道才看得到） */
+  shortOptionChars: 8,
 } as const;
 
 /** 繪本貼紙風統一暖深棕描邊色 */

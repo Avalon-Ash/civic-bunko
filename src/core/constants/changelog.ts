@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-11-30-card-game-runner',
+    date: '2026-11-30',
+    title: '史萊姆奪回戰：新玩法「跑酷選答案」',
+    items: [
+      '上面出題、跑道上有 A、B、C、D 幾道門，跑進答案的那道門就是選它；題目用這張卡連到的考古題，不夠就考「這句是哪一層的重點」',
+      '答對多一隻貓跟著跑，答錯會顯示正解，不會失敗；這裡答的題不算進刷題紀錄',
+    ],
+  },
+  {
     id: '2026-11-30-card-game-whack',
     date: '2026-11-30',
     title: '史萊姆奪回戰：新玩法「打地鼠」',

@@ -147,6 +147,8 @@ export const GAME_BEHIND = {
       [510, 680],
     ] as const,
     presence: 0.82,
+    /** 離跑道（含路肩）至少多遠才放景物（跑酷的跑道比較寬） */
+    laneClear: 16,
     sizeRange: [0.7, 1.45] as const,
     /** 每格再往跑道方向或外側隨機挪多少（引擎單位），左右才不會對稱成兩列 */
     jitterY: 30,
