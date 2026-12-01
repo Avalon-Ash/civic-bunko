@@ -185,6 +185,12 @@ export function setWeather(world: World, on: boolean): void {
   world.bus.emit({ type: 'settingsChanged', settings: { ...world.settings } });
 }
 
+/** 開關想太久時小貓猜答案，並發出 settingsChanged。 */
+export function setCatHint(world: World, on: boolean): void {
+  world.settings = { ...world.settings, catHint: on };
+  world.bus.emit({ type: 'settingsChanged', settings: { ...world.settings } });
+}
+
 /** 天氣天空改看哪個縣市（null 或不認得的 id＝改回用定位，那一欄不留），並發出 settingsChanged。 */
 export function setWeatherPlace(world: World, place: string | null): void {
   const { weatherPlace: _old, ...rest } = world.settings;

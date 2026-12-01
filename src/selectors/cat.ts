@@ -90,3 +90,8 @@ export function catSays(
       : character;
   return speak(activeCharacter, situation, memory, nowMs, rng);
 }
+
+/** 想太久時小貓跳到選項上猜答案（沒設定視為關閉：她自己打開才會猜）。 */
+export function catHintOn(world: World): boolean {
+  return world.settings.catHint === true;
+}

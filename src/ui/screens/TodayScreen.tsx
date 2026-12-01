@@ -17,6 +17,7 @@ import { fishBalance, todayQuest } from '../../selectors/wardrobe';
 import { FishIcon } from './WardrobeScreen';
 import { soundOn } from '../../selectors/sound';
 import { weatherOn, weatherPlace } from '../../selectors/weather';
+import { catHintOn } from '../../selectors/cat';
 import { WEATHER_LABEL, WEATHER_PLACES } from '../../core/constants/weather';
 import type { WeatherView } from '../useWeather';
 import { Switch } from '../kit/Switch';
@@ -145,6 +146,7 @@ export function TodayScreen({
   const fish = fishBalance(world, now);
   const isSoundOn = soundOn(world);
   const isWeatherOn = weatherOn(world);
+  const isCatHintOn = catHintOn(world);
   const needsWeatherTap = isWeatherOn && weather !== undefined && WEATHER_RETRY[weather.status] !== undefined;
   /** 設定收合：null＝她還沒自己開關過，照 needsWeatherTap */
   const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
@@ -463,7 +465,7 @@ export function TodayScreen({
 
           <Collapse
             title="設定"
-            summary={`音效${isSoundOn ? '開' : '關'}・天氣${isWeatherOn ? '開' : '關'}`}
+            summary={`音效${isSoundOn ? '開' : '關'}・小貓猜答案${isCatHintOn ? '開' : '關'}・天氣${isWeatherOn ? '開' : '關'}`}
             // 天氣開著但要她按「問天氣」或「再試一次」時自動打開，按鈕才不會被收起來。
             // 天氣狀態是開 App 後才非同步問出來的，所以用受控：她自己按過就照她的
             open={settingsOpen ?? needsWeatherTap}
@@ -479,6 +481,18 @@ export function TodayScreen({
                   checked={isSoundOn}
                   onChange={(on) => dispatch(world, { type: 'setSound', on })}
                   ariaLabel="音效"
+                />
+              </Card>
+
+              <Card className="cb-row cb-switch-card">
+                <div className="cb-grow">
+                  <strong className="cb-block">小貓猜答案</strong>
+                  <span className="cb-sub">一題想太久，小貓會跳到某個選項上搗蛋猜一個（不一定對）；模擬考不會</span>
+                </div>
+                <Switch
+                  checked={isCatHintOn}
+                  onChange={(on) => dispatch(world, { type: 'setCatHint', on })}
+                  ariaLabel="小貓猜答案"
                 />
               </Card>
 

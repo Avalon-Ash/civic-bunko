@@ -902,6 +902,8 @@ export interface Settings {
   sound?: boolean;
   /** 天氣天空（照所在地的天氣畫頁面上方的天空）；沒設定視為關閉——要她自己打開，因為會用到定位。各裝置自己的設定，不同步 */
   weather?: boolean;
+  /** 想太久時小貓跳到選項上猜答案（CAT_HINT）；沒設定視為關閉。各裝置自己的設定，不同步 */
+  catHint?: boolean;
   /** 天氣天空看哪個縣市（WEATHER_PLACES 的 id）；沒有這欄＝用手機定位。各裝置自己的設定，不同步 */
   weatherPlace?: string;
   /** 看過的最新一則更新紀錄 ID；各裝置自己的設定，不同步 */
@@ -992,6 +994,7 @@ export type UICommand =
   | { type: 'setSound'; on: boolean }
   /** 開關天氣天空 */
   | { type: 'setWeather'; on: boolean }
+  | { type: 'setCatHint'; on: boolean }
   /** 天氣天空改看哪個縣市（null＝改回用定位；不認得的 id 當作 null） */
   | { type: 'setWeatherPlace'; place: string | null }
   /** 更新紀錄看完了（記下最新一則的 ID） */

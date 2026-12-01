@@ -23,6 +23,7 @@ import {
   setShuffleOptions,
   setSound,
   setWeather,
+  setCatHint,
   setWeatherPlace,
   setTheme,
 } from '../systems/settings';
@@ -114,6 +115,9 @@ export function dispatch(world: World, cmd: UICommand, deps?: DispatchDeps): voi
       break;
     case 'setWeather':
       setWeather(world, cmd.on);
+      break;
+    case 'setCatHint':
+      setCatHint(world, cmd.on);
       break;
     case 'setWeatherPlace':
       setWeatherPlace(world, cmd.place);

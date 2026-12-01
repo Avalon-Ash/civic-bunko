@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-01-cat-hint-switch',
+    date: '2026-12-01',
+    title: '小貓猜答案可以關了',
+    items: [
+      '答題想太久時小貓跳到選項上搗蛋猜一個，現在預設不會跳；想要牠陪你猜，到今日頁「設定」打開「小貓猜答案」',
+    ],
+  },
+  {
     id: '2026-11-30-card-game-runner',
     date: '2026-11-30',
     title: '史萊姆奪回戰：新玩法「跑酷選答案」',

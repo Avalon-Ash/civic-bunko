@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { CAT_HINT } from '../../core/constants/pet';
 import type { Choice } from '../../core/types';
 import type { World } from '../../core/world';
+import { catHintOn } from '../../selectors/cat';
 import { leaderCat } from '../../selectors/house';
 import { useCanRoam } from './CatHome';
 import { hintDelay, pickHint } from './petLogic';
@@ -25,14 +26,15 @@ export interface CatHintInput {
 
 /**
  * 想太久的提示：這一題停太久沒作答，小貓跳到某個選項上猜一個（CAT_HINT；不保證對，作答後才知道牠猜得對不對）。
- * 一題只提示一次；選項不在畫面上或被抽屜蓋住、找不到小貓的家、開著「減少動態」時不提示。
+ * 今日頁「小貓猜答案」開關關著（預設）時不提示。一題只提示一次；選項不在畫面上或被抽屜蓋住、找不到小貓的家、開著「減少動態」時不提示。
  */
 export function useCatHint({ world, enabled, questionId, chars, order, answer }: CatHintInput): void {
   const canRoam = useCanRoam();
+  const on = catHintOn(world);
   const orderKey = order.join('');
   const answerKey = answer.join('');
   useEffect(() => {
-    if (!enabled || !canRoam) return undefined;
+    if (!on || !enabled || !canRoam) return undefined;
     const id = window.setTimeout(() => {
       const guess = pickHint(order, answer, Math.random, CAT_HINT.chance);
       if (!guess) return;
@@ -51,5 +53,5 @@ export function useCatHint({ world, enabled, questionId, chars, order, answer }:
     return () => window.clearTimeout(id);
     // order、answer 用字串當依賴：內容一樣就不重新計時
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world, enabled, canRoam, questionId, chars, orderKey, answerKey]);
+  }, [world, on, enabled, canRoam, questionId, chars, orderKey, answerKey]);
 }
