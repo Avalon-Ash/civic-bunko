@@ -1,8 +1,9 @@
-// 小遊戲的分派元件（ADR 0030）：每次開打抽一種玩法（pickPlay，比重在 GAME_PLAYS），交給對應的玩法元件。
+// 小遊戲的分派元件（ADR 0030）：每次開打抽一種玩法（pickPlay，比重在 GAME_PLAYS；她在大廳關掉的不抽），交給對應的玩法元件。
 // 「重來」在玩法元件裡處理，沿用同一種玩法；換一張卡（key 變了）才重新抽。
 import { useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import type { GamePlayId } from '../../core/types';
+import { gamePlayOn } from '../../selectors/game';
 import { buildPlayContent, parsePlayOverride, pickPlay, playAvailable, type GamePlayContent } from '../../game/plays';
 import { CardShooterSession } from './CardShooterModal';
 import type { CardGameProps, PlayComponentProps } from './playTypes';
@@ -34,7 +35,10 @@ function PlaySession(props: CardGameProps) {
   const [{ play, content }] = useState<{ play: GamePlayId; content: GamePlayContent }>(() => {
     const content = buildPlayContent(props.card, (id) => props.world.questions.get(id), Math.random);
     const forced = devOverride();
-    const play = forced && playAvailable(forced, content) ? forced : pickPlay(Math.random, (id) => playAvailable(id, content));
+    const play =
+      forced && playAvailable(forced, content)
+        ? forced
+        : pickPlay(Math.random, (id) => playAvailable(id, content), (id) => gamePlayOn(props.world, id));
     return { play, content };
   });
   const Play = PLAY_COMPONENTS[play];

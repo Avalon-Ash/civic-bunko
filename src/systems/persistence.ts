@@ -1,5 +1,6 @@
 import { ACCESSORIES } from '../core/constants/daily';
 import { EXAM_HISTORY_MAX } from '../core/constants/exam';
+import { GAME_PLAYS } from '../core/constants/game';
 import { HOUSE_CAT_ID } from '../core/constants/house';
 import { STORAGE_KEY } from '../core/constants/round';
 import { READ_PASSES_DEFAULT } from '../core/constants/study';
@@ -13,6 +14,7 @@ import type {
   Choice,
   DayKey,
   ExamRecord,
+  GamePlayId,
   HouseCatSave,
   Outfit,
   Progress,
@@ -79,13 +81,14 @@ interface RawRoundConfig extends Omit<RoundConfig, 'study' | 'ask' | 'passes'> {
 }
 
 interface RawSettings
-  extends Omit<Settings, 'lastRound' | 'examHistory' | 'bilingual' | 'wardrobe' | 'sound' | 'weather' | 'catHint' | 'weatherPlace' | 'changelogSeen' | 'catName' | 'catNameAt'> {
+  extends Omit<Settings, 'lastRound' | 'examHistory' | 'bilingual' | 'wardrobe' | 'sound' | 'weather' | 'catHint' | 'gamePlaysOff' | 'weatherPlace' | 'changelogSeen' | 'catName' | 'catNameAt'> {
   lastRound: RawRoundConfig | null;
   examHistory?: unknown;
   bilingual?: unknown;
   sound?: unknown;
   weather?: unknown;
   catHint?: unknown;
+  gamePlaysOff?: unknown;
   weatherPlace?: unknown;
   changelogSeen?: unknown;
   wardrobe?: unknown;
@@ -544,6 +547,7 @@ function parsePayload(raw: string): { ok: true; data: PersistedPayload } | { ok:
       ...(typeof parsed.settings.sound === 'boolean' ? { sound: parsed.settings.sound } : {}),
       ...(typeof parsed.settings.weather === 'boolean' ? { weather: parsed.settings.weather } : {}),
       ...(typeof parsed.settings.catHint === 'boolean' ? { catHint: parsed.settings.catHint } : {}),
+      ...parseGamePlaysOff(parsed.settings.gamePlaysOff),
       ...(typeof parsed.settings.weatherPlace === 'string' ? { weatherPlace: parsed.settings.weatherPlace } : {}),
       ...(typeof parsed.settings.changelogSeen === 'string'
         ? { changelogSeen: parsed.settings.changelogSeen }
@@ -721,4 +725,12 @@ export function resetProgress(world: World): void {
   if (ids.length === 0 && hadDayLog) {
     bumpStore(world);
   }
+}
+
+/** 小遊戲關掉的玩法：只留認得的 id；全部關掉（或格式不對）當作沒設定 */
+function parseGamePlaysOff(raw: unknown): { gamePlaysOff?: GamePlayId[] } {
+  if (!Array.isArray(raw)) return {};
+  const ids = Object.keys(GAME_PLAYS) as GamePlayId[];
+  const list = ids.filter((id) => raw.includes(id));
+  return list.length > 0 && list.length < ids.length ? { gamePlaysOff: list } : {};
 }

@@ -33,9 +33,18 @@ export function playAvailable(id: GamePlayId, content: GamePlayContent): boolean
 /** 所有玩法（照 GAME_PLAYS 的順序） */
 export const GAME_PLAY_IDS = Object.keys(GAME_PLAYS) as GamePlayId[];
 
-/** 依比重抽一種玩法；available 回 false 的不參加。都不能玩時退回第一種（射擊不需要題目，一定能玩） */
-export function pickPlay(rng: () => number, available: (id: GamePlayId) => boolean = () => true): GamePlayId {
-  const pool = GAME_PLAY_IDS.filter((id) => available(id) && GAME_PLAYS[id].weight > 0);
+/**
+ * 依比重抽一種玩法；available 回 false 的（這張卡玩不了）不參加，wanted 回 false 的（她關掉的）不參加。
+ * 開著的玩法這張卡都玩不了時，改從玩得了的抽；再沒有就退回第一種（射擊不需要題目，一定能玩）。
+ */
+export function pickPlay(
+  rng: () => number,
+  available: (id: GamePlayId) => boolean = () => true,
+  wanted: (id: GamePlayId) => boolean = () => true,
+): GamePlayId {
+  const playable = GAME_PLAY_IDS.filter((id) => available(id) && GAME_PLAYS[id].weight > 0);
+  const preferred = playable.filter(wanted);
+  const pool = preferred.length > 0 ? preferred : playable;
   if (pool.length === 0) return GAME_PLAY_IDS[0]!;
   const total = pool.reduce((sum, id) => sum + GAME_PLAYS[id].weight, 0);
   let r = rng() * total;

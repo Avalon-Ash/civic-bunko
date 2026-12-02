@@ -4,12 +4,18 @@ import { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { GAME_BIOMES } from '../../core/constants/game';
 import { buildGameStage } from '../../game/cardStage';
+import { dispatch } from '../../core/commands';
+import type { World } from '../../core/world';
+import { useWorld } from '../useWorld';
+import { gamePlayToggles } from '../../selectors/game';
+import { Switch } from '../kit/Switch';
 import type { CardView } from '../../selectors/cards';
 import { Button } from '../kit/Button';
 import { Cat } from '../kit/Cat';
 import { GAME_EXIT_LABEL } from './GameOverlays';
 
 export interface GameLobbyProps {
+  world: World;
   open: boolean;
   /** 關卡順序＝圖卡頁目前類別與篩選下的順序 */
   cards: readonly CardView[];
@@ -26,7 +32,7 @@ export function GameLobby(props: GameLobbyProps) {
   return createPortal(<LobbyPanel {...props} />, document.body);
 }
 
-function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) {
+function LobbyPanel({ world, cards, runCard, onRun, onPick, onClose }: GameLobbyProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -97,6 +103,8 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
           </section>
         ) : null}
 
+        <PlayPicker world={world} />
+
         <section className="cb-game-lobby-levels" aria-label="選擇關卡">
           <div className="cb-game-lobby-levels-head">
             <strong>
@@ -137,5 +145,32 @@ function LobbyPanel({ cards, runCard, onRun, onPick, onClose }: GameLobbyProps) 
         </section>
       </div>
     </div>
+  );
+}
+
+/** 玩法開關：關掉的不會被抽到，至少留一種（只存這台裝置） */
+function PlayPicker({ world }: { world: World }) {
+  useWorld(world);
+  const plays = gamePlayToggles(world);
+  const onCount = plays.filter((p) => p.on).length;
+  return (
+    <section className="cb-game-lobby-plays" aria-label="玩法">
+      <div className="cb-game-lobby-levels-head">
+        <strong>🎲 玩法（開著的隨機抽）</strong>
+        <span>{onCount === 1 ? '至少留一種' : `開著 ${onCount} 種`}</span>
+      </div>
+      <ul className="cb-game-lobby-play-list">
+        {plays.map((p) => (
+          <li key={p.id} className={`cb-game-lobby-play ${p.on ? '' : 'is-off'}`.trim()}>
+            <span>{p.name}</span>
+            <Switch
+              checked={p.on}
+              onChange={(on) => dispatch(world, { type: 'setGamePlay', play: p.id, on })}
+              ariaLabel={`玩法：${p.name}`}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

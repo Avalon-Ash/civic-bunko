@@ -1,7 +1,8 @@
 import { WEATHER_PLACES } from '../core/constants/weather';
+import { GAME_PLAYS } from '../core/constants/game';
 import { catProfileOf, cleanCatName } from './catBrain';
 import { EXAM_HISTORY_MAX } from '../core/constants/exam';
-import type { AccessoryId, CatProfile, ExamRecord, Settings, ThemeChoice } from '../core/types';
+import type { AccessoryId, CatProfile, ExamRecord, GamePlayId, Settings, ThemeChoice } from '../core/types';
 import type { World } from '../core/world';
 import { unlockedAccessories } from './daily';
 import { nextChangeTime } from './syncMerge';
@@ -190,6 +191,21 @@ export function setCatHint(world: World, on: boolean): void {
   world.settings = { ...world.settings, catHint: on };
   world.bus.emit({ type: 'settingsChanged', settings: { ...world.settings } });
 }
+
+/** 小遊戲某種玩法開或關（關掉的記在 gamePlaysOff），並發出 settingsChanged。至少留一種：關掉最後一種不理會。 */
+export function setGamePlay(world: World, play: GamePlayId, on: boolean): void {
+  if (!(play in GAME_PLAYS)) return;
+  const off = new Set(world.settings.gamePlaysOff ?? []);
+  if (on) off.delete(play);
+  else off.add(play);
+  if (GAME_PLAY_ORDER.every((id) => off.has(id))) return;
+  const { gamePlaysOff: _old, ...rest } = world.settings;
+  const list = GAME_PLAY_ORDER.filter((id) => off.has(id));
+  world.settings = list.length > 0 ? { ...rest, gamePlaysOff: list } : rest;
+  world.bus.emit({ type: 'settingsChanged', settings: { ...world.settings } });
+}
+
+const GAME_PLAY_ORDER = Object.keys(GAME_PLAYS) as GamePlayId[];
 
 /** 天氣天空改看哪個縣市（null 或不認得的 id＝改回用定位，那一欄不留），並發出 settingsChanged。 */
 export function setWeatherPlace(world: World, place: string | null): void {
