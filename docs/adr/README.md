@@ -10,7 +10,7 @@
 2. 寫進開案書（`docs/plans/`）「契約」的架構決策。
 3. 推翻或取代既有 ADR。
 
-產品範圍、素材與授權、視覺口味、單次小取捨不寫 ADR，照舊寫在開案書（`docs/plans/`）或 `docs/HANDOFF.md`。
+產品範圍、素材與授權、視覺口味、單次小取捨不寫 ADR，寫在開案書（`docs/plans/`）或 `docs/DECISIONS.md`。
 
 ## 編號與檔名
 

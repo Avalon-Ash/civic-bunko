@@ -8,7 +8,7 @@
 
 ## 1. 開工入口與權限
 
-- 先讀本檔、`docs/HANDOFF.md`、派工單指定的 `docs/plans/civic-bunko.md` 章節。
+- 先讀本檔、`docs/HANDOFF.md`（現況）、`docs/TODO.md`（待辦）、`docs/DECISIONS.md`（小決定）、派工單指定的 `docs/plans/civic-bunko.md` 章節。
 - 使用者當次指令優先，其次本檔，再來是開案書。發現真正衝突就回報具體段落，不自行放寬驗收。
 - 主代理負責規格、派工、整合、驗收、Git。執行代理只在派工單列出的資料夾與檔案範圍內寫入。
 - 執行代理不得 commit、push、merge、rebase、reset、stash、切分支、再派子代理、安裝未列在派工單的依賴。結果留成 diff 交主代理審查。

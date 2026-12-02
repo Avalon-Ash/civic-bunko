@@ -22,7 +22,11 @@
 - 驗收自己重跑，不信報告裡的「通過」。內容加工批次抽 10% 對照 `data/laws/**`。
 
 ## 文件分工
-- `docs/HANDOFF.md`：只放待決定、待辦、目前誰在哪個資料夾跑。做完就刪。
+- `docs/HANDOFF.md`：只放現在的進度狀態，和需要使用者回答、還沒有答案的事。做完或答完就改掉。
+- `docs/TODO.md`：只放做法已決定、排隊中的事。做完就刪。
+- `docs/adr/`：還有效的架構決策。
+- `docs/DECISIONS.md`：還有效的小決定。`docs/KNOWN_ISSUES.md`：已知限制。
+- `docs/archive/`：不再有效的紀錄，開工不讀。
 - `docs/plans/civic-bunko.md`：目標、架構、里程碑、拆包表、驗收。
 - `docs/dispatch/<包ID>.md`：派工單。
 - 完成紀錄不另外寫檔：看 `git log` 與開案書 §9。
