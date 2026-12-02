@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../types';
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-02-game-play-picker',
+    date: '2026-12-02',
+    title: '小遊戲可以挑玩法了',
+    items: [
+      '圖卡頁「進入遊戲」的大廳多了「玩法」開關：射擊、背後視角射擊、打地鼠、跑酷，不想玩的關掉就不會抽到（至少留一種）',
+    ],
+  },
+  {
     id: '2026-12-01-cat-hint-switch',
     date: '2026-12-01',
     title: '小貓猜答案可以關了',

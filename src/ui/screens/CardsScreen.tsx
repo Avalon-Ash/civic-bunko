@@ -339,6 +339,7 @@ function CardsContent({ world }: { world: World }) {
         onClose={() => setOpenCardId(null)}
       />
       <GameLobby
+        world={world}
         open={lobbyOpen}
         cards={orderedCards}
         runCard={entryGameCard}

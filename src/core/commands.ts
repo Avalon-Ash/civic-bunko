@@ -24,6 +24,7 @@ import {
   setSound,
   setWeather,
   setCatHint,
+  setGamePlay,
   setWeatherPlace,
   setTheme,
 } from '../systems/settings';
@@ -118,6 +119,9 @@ export function dispatch(world: World, cmd: UICommand, deps?: DispatchDeps): voi
       break;
     case 'setCatHint':
       setCatHint(world, cmd.on);
+      break;
+    case 'setGamePlay':
+      setGamePlay(world, cmd.play, cmd.on);
       break;
     case 'setWeatherPlace':
       setWeatherPlace(world, cmd.place);
