@@ -60,17 +60,17 @@
 
 ## 3. 分工邊界
 
-2026-11-20 依全域憲法「跨模型派工」（2026-11-19 版）更新；模型檔位與換池順序只定義在全域 `agy-call`、`codex-call`，本表只寫本專案怎麼分。
+2026-12-05 依全域憲法「跨模型派工」與 `agy-call` 檔位（2026-12-03）更新；模型檔位與換池順序只定義在全域 `agy-call`、`codex-call`，本表只寫本專案怎麼分。
 
 | 工作 | 執行者 |
 | :-- | :-- |
 | 合約、規格、資料 schema、驗收腳本（紅色測試先寫好）、審查、Git | 主代理（Claude） |
 | 定調類：視覺方向、互動手感、核心元件原型、畫面判讀、前後相依的一條鏈 | 主代理（Claude），不預設外派；Fable 有額度時 Fable 自己做（憲法「Fable 預算」） |
-| 規格明確、可拆、有可跑驗收的實作包 | agy `gemini-4-neon-medium`；難或跨檔的用 `gemini-4-neon-high`；Neon high 兩次不及格先試 `gemini-4-carbon-medium`（寫明新假設）再收回 Claude |
+| 規格明確、可拆、有可跑驗收的實作包 | agy `gemini-4-neon-medium`；開 `gemini-4-neon-high` 要同一包 medium 不及格一次且有新假設，或派工單標題下一行寫一句理由；Neon high 兩次不及格先試 `gemini-4-carbon-medium`（寫明新假設）再收回 Claude |
 | 大範圍、多檔、要讀很多再整理的包 | agy `gemini-pro-orchestrator-neon`（不帶 `--effort`） |
-| 雜事：讀檔摘要、機械性改動、補測試、資料驗證、內容加工批次、小而具體的包 | agy `gemini-4-hydrogen-high`（3.8 Flash 2026-11-30 下架，不再用） |
+| 只讀的查找與盤點；雜事：讀檔摘要、機械性改動、補測試、資料驗證、內容加工批次、小而具體的包 | agy `gemini-4-hydrogen-high`（3.8 Flash 2026-11-30 下架，不再用） |
 | 整包設計＋實作 | Codex `GPT-6.2 Sol` xhigh（見底時主代理接手；派工單要求把碰到的阻礙寫進報告） |
-| 邏輯根因、讀碼第二意見 | Codex `GPT-6.1 Sol`（6.2 Sol 讀碼庫答題退步，先不換） |
+| 邏輯根因、讀碼第二意見 | Codex `GPT-6.2 Sol`（不再派 6.1 世代，使用者 2026-12-04） |
 | 看截圖審查 UI、美術判讀、法律解析抽樣第二意見 | Codex `GPT-6.2 Astra`（或主代理自己看） |
 | 有界的只讀長文件分析（整科考點頻率分析） | agy `gemini-4-carbon-medium`（`--mode plan`，脈絡 1M；只開 low／medium，一定設 timeout；Argon 2026-11-30 下架） |
 
@@ -78,6 +78,8 @@
 - 換池依 `~/.claude/QUOTA.md` 與全域 `agy-call`；外派池見底就由 Claude 接手，不停工。
 - 同時最多兩個執行代理，各自在獨立 clone（`C:\Git\_wt_civic_<topic>`），write set 不重疊。
 - 同一包兩次不及格：先查是不是規格或架構造成的，是就改規格；不是才換模型，並寫出新假設。
+- 三方會談（全域憲法名冊 2026-12-04 的副本）：主席問過顧問仍拿不定（顧問也沒把握，或主席與顧問的判斷衝突），就把同一份題目（問題、證據、選項）各發一份給 GPT-6.2 Astra（Codex `task` 只讀，high，設 timeout）與 Gemini 4 Neon high（agy `--mode plan`，設 timeout），各自獨立回答；主席比對三方後決定，報告寫出三方各說什麼、採了誰。不算幫手席，Neon high 不必另寫理由；Gemini 池見底才改主席＋Astra 兩方。
+- 審查（全域憲法 2026-12-03 的副本）：審 diff 時每個問題標「這次引入、這次弄壞、本來就有」，只有前兩種影響結論；要讀被刪掉的行，刪掉又沒有等效替代才算弄壞。審介面照全域 skill `ui-review`；外部代理讀不到，派審查時把需要的段落寫進派工單。
 
 ## 4. 派工單（放在 `docs/dispatch/<包ID>.md`，連同允許清單一起放進 agy 的工作資料夾）
 
