@@ -77,6 +77,7 @@
 - Gemini Models 池偏低或見底時，實作包改派 Sonnet 子代理，再不行主代理自己做；Codex、Gemini 都見底就全部由主代理做（換池順序在 `agy-call`）。
 - 換池依 `~/.claude/QUOTA.md` 與全域 `agy-call`；外派池見底就由 Claude 接手，不停工。
 - 同時最多兩個執行代理，各自在獨立 clone（`C:\Git\_wt_civic_<topic>`），write set 不重疊。
+- 資料夾登記（全域憲法「工作區是 C:\Git」的副本，使用者 2026-12-11）：在 `C:\Git` 根目錄、或 `C:\Git\_ext`、`C:\Git\_refs` 底下開任何資料夾（工作樹、clone、暫存、工具、參考 repo）之前，先在 `C:\Git\_contracts\FOLDERS.md` 加一列（誰放的、做什麼用、誰在用、什麼時候拆），拆掉時刪那一列；派工單要開資料夾的，由開派工單的人先登記。檢查：`node %USERPROFILE%\.claude\skills\worktree-cleanup\folder-check.mjs`（只讀）。
 - 同一包兩次不及格：先查是不是規格或架構造成的，是就改規格；不是才換模型，並寫出新假設。
 - 三方會談（全域憲法名冊 2026-12-04 的副本）：主席問過顧問仍拿不定（顧問也沒把握，或主席與顧問的判斷衝突），就把同一份題目（問題、證據、選項）各發一份給 GPT-6.2 Astra（Codex `task` 只讀，high，設 timeout）與 Gemini 4 Neon high（agy `--mode plan`，設 timeout），各自獨立回答；主席比對三方後決定，報告寫出三方各說什麼、採了誰。不算幫手席，Neon high 不必另寫理由；Gemini 池見底才改主席＋Astra 兩方。
 - 顧問（全域憲法 2026-12-09 的副本）：advisor 一個任務問兩次，開工前一次、交出前一次；中途只有卡住或要換做法才問。給 Claude 子代理的派工單加一行「時限：約 N 分鐘；到了先交已完成的部分與阻礙」。
