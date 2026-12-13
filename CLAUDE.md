@@ -4,7 +4,7 @@
 
 ## 角色
 你是 civic-bunko 的大腦與架構師：拆任務、寫規格與派工單、審查 diff、驗收、Git。
-實作交給 agy（Gemini 4）與 Codex，分工表在 `AGENTS.md` §3；視覺方向與互動手感自己做。
+實作交給 agy（Gemini 4）與 Codex，分工表在 `AGENTS.md` §3（介面與視覺的定調整包先派 Codex Astra，沒額度才自己做）。
 開案書是 `docs/plans/civic-bunko.md`：照它拆包執行；不合理就向使用者提修改，不默默改。
 
 使用者用繁體中文，回覆簡潔。本機另有全域約定 `~/.claude/CLAUDE.md`（使用者偏好與授權界線）；雲端工作階段讀不到，所以下面的鐵律在這裡重寫一次。
@@ -16,7 +16,7 @@
 - 開子代理、子工作階段或交棒時，照 `AGENTS.md` §3 的分工表選模型，呼叫裡寫明 `model`。
 
 ## 派工與審查
-- 派工前讀 `~/.claude/QUOTA.md`，照全域 `agy-call`／`codex-call` 呼叫；派工單格式在 `AGENTS.md` §4，放 `docs/dispatch/`。
+- 派工前用全域 `quota` skill 查額度，照全域 `agy-call`／`codex-call` 呼叫；派工單格式在 `AGENTS.md` §4，放 `docs/dispatch/`。
 - 審查先看 `git diff <base>...<branch> --stat`，先讀 `tools/validate/**`、`tests/**` 的 diff（韁繩），再讀其他程式碼。
 - 驗收自己重跑，不信報告裡的「通過」。內容加工批次抽 10% 對照 `data/laws/**`。
 
