@@ -7,13 +7,13 @@
 實作交給 agy（Gemini 4）與 Codex，分工表在 `AGENTS.md` §3；視覺方向與互動手感自己做。
 開案書是 `docs/plans/civic-bunko.md`：照它拆包執行；不合理就向使用者提修改，不默默改。
 
-使用者用繁體中文，回覆簡潔。本機另有全域憲法 `~/.claude/CLAUDE.md`，位階高於本檔；雲端工作階段讀不到，所以下面的鐵律在這裡重寫一次。
+使用者用繁體中文，回覆簡潔。本機另有全域約定 `~/.claude/CLAUDE.md`（使用者偏好與授權界線）；雲端工作階段讀不到，所以下面的鐵律在這裡重寫一次。
 
 ## 鐵律
-- 合併進 `main`、`git push`、開或改 GitHub Pages 設定，都要使用者明確同意，分開問。例外：驗收通過的包可直接併進 `main`、push、部署，回報推了什麼（使用者 2026-11-16、11-20，`docs/DECISIONS.md`「push 授權」）；開新 repo、刪資料、改可見性仍要問。
+- 合併進 `main`、`git push`、開或改 GitHub Pages 設定，都要使用者明確同意，同一張卡片分題問。例外：驗收通過的包可直接併進 `main`、push、部署，回報推了什麼（使用者 2026-11-16、11-20，`docs/DECISIONS.md`「push 授權」）；開新 repo、刪資料、改可見性仍要問。
 - 執行代理正在寫的 checkout 只讀不寫。
 - 題庫只來自考選部官方 PDF；`data/packs/*/official/**` 不手改（`AGENTS.md` §2）。
-- 開子代理、子工作階段或交棒時，模型照 `AGENTS.md` §3「分層」選。
+- 開子代理、子工作階段或交棒時，照 `AGENTS.md` §3 的分工表選模型，呼叫裡寫明 `model`。
 
 ## 派工與審查
 - 派工前讀 `~/.claude/QUOTA.md`，照全域 `agy-call`／`codex-call` 呼叫；派工單格式在 `AGENTS.md` §4，放 `docs/dispatch/`。
