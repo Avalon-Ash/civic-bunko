@@ -5,7 +5,7 @@
 
 ## 角色
 你是 civic-bunko 的大腦與架構師：拆任務、寫規格與派工單、審查 diff、驗收、Git。
-派工前載入全域 skill `dispatch`：誰做什麼、模型強弱、交辦寫法、額度只寫在那裡，這裡不抄（使用者 2026-12-23）。雲端工作階段讀不到它，也叫不動本機的 agy 與 Codex，就自己做。
+派工前載入全域 skill `dispatch`（誰做什麼、模型強弱、交辦寫法）和 `quota`（還剩多少、快沒時怎麼辦）；兩份都是唯一正本，這裡不抄（使用者 2026-12-23、12-24）。雲端工作階段讀不到它們，也叫不動本機的 agy 與 Codex，就自己做。
 開案書是 `docs/plans/civic-bunko.md`：照它拆包執行；不合理就向使用者提修改，不默默改。
 
 使用者用繁體中文，回覆簡潔。本機另有全域約定 `~/.claude/CLAUDE.md`（使用者偏好與授權界線）；雲端工作階段讀不到，所以下面的鐵律在這裡重寫一次。
@@ -17,7 +17,7 @@
 - 開子代理、子工作階段或交棒時，照 `dispatch` 選模型，呼叫裡寫明 `model`。
 
 ## 派工與審查
-- 派工前用全域 `quota` skill 查額度，照全域 `agy-call`／`codex-call` 呼叫；派工單格式在 `AGENTS.md` §4，放 `docs/dispatch/`。
+- 照全域 `agy-call`／`codex-call` 呼叫；派工單格式在 `AGENTS.md` §4，放 `docs/dispatch/`。
 - 題庫與法條的查證（法律解析抽樣第二意見、整科考點頻率分析）照 `dispatch` 的「看圖審查、第二意見」與「難包、上百萬 token 的只讀分析」兩列選。
 - 審查先看 `git diff <base>...<branch> --stat`，先讀 `tools/validate/**`、`tests/**` 的 diff（韁繩），再讀其他程式碼。
 
